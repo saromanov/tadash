@@ -4,23 +4,7 @@
 First a question, then a command typing itself out with its output, and only
 then the name of the project.
 
-```text
-  ▶ tadash   Feed   Saved 0                                         1/10
-
-  Who took port 3000?
-
-  ╭────────────────────────────────────────────────────────────────────╮
-  │ $ sonar list --tree                                                │
-  │ my-app  (3 ports, running)                        ~/code/my-app    │
-  │ ├─ 5432  db          postgres:17                  http://localh…   │
-  │ ├─ 5173  frontend    vite (v5.4)                  http://localh…   │
-  │ └─ 8000  api         uvicorn app:app              http://localh…   │
-  │ ungrouped (1 port)                                                 │
-  │ └─ 3000  next-server (v16.1.6)                    http://localh…   │
-  ╰────────────────────────────────────────────────────────────────────╯
-
-  raskrebs/sonar  ·  Go  ·  MIT
-```
+![Tadash plays three terminal demos and reveals each project name at the end](assets/demo.gif)
 
 Good small projects are hard to notice on GitHub. Tadash never shows stars and
 does not rank by them. At least two of every five cards are about little-known
