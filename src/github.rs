@@ -45,7 +45,7 @@ impl GitHub {
         let mut req = self
             .agent
             .get(format!("https://api.github.com{path}"))
-            .header("User-Agent", "reel-tui")
+            .header("User-Agent", "tadash-tui")
             .header("Accept", "application/vnd.github+json");
         for (k, v) in query {
             req = req.query(k, v);
@@ -78,7 +78,7 @@ impl GitHub {
     fn readme(&self, repo: &str) -> Result<Option<String>> {
         for file in ["README.md", "readme.md", "Readme.md"] {
             let url = format!("https://raw.githubusercontent.com/{repo}/HEAD/{file}");
-            let mut res = self.agent.get(url).header("User-Agent", "reel-tui").call()?;
+            let mut res = self.agent.get(url).header("User-Agent", "tadash-tui").call()?;
             match res.status().as_u16() {
                 200 => return Ok(Some(res.body_mut().read_to_string()?)),
                 404 => {}

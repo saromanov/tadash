@@ -61,7 +61,7 @@ fn main() -> Result<()> {
             if let Some(l) = &cli.lang
                 && !cards.iter().any(|c| c.lang.eq_ignore_ascii_case(l))
             {
-                bail!("в каталоге нет карточек на {l}. Попробуйте: reel collect --lang {l}");
+                bail!("в каталоге нет карточек на {l}. Попробуйте: tadash collect --lang {l}");
             }
             ui::run(&store, cards, cli.lang)
         }
@@ -132,7 +132,7 @@ fn enqueue(store: &Store, cards: Vec<Card>, manual: bool) -> Result<()> {
     store.save_queue(&queue)?;
     println!("Новых кандидатов: {}, в очереди: {}", queue.len() - before, queue.len());
     if !queue.is_empty() {
-        println!("Отобрать: reel review");
+        println!("Отобрать: tadash review");
     }
     Ok(())
 }

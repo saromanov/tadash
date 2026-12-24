@@ -386,7 +386,7 @@ impl App {
             if on { Span::from(name).bold().underlined() } else { Span::from(name).dark_gray() }
         };
         let feed = self.screen == Screen::Feed;
-        let mut left = vec![Span::from("▶ reel   ").fg(ACCENT).bold(), tab("Лента".into(), feed), "   ".into()];
+        let mut left = vec![Span::from("▶ tadash   ").fg(ACCENT).bold(), tab("Лента".into(), feed), "   ".into()];
         left.push(tab(format!("Сохранённое {}", self.saved().len()), !feed));
         if let Some(l) = &self.lang {
             left.push(Span::from(format!("   только {l}")).fg(ACCENT));
@@ -463,7 +463,7 @@ impl App {
         let mut top: Vec<_> = self.state.interests.iter().filter(|(_, w)| **w > 0.9).collect();
         top.sort_by(|a, b| b.1.total_cmp(a.1));
         let mut lines = if self.pack.ids.is_empty() {
-            vec![Line::from("Карточек нет").bold(), Line::from("Добавьте: reel add владелец/проект, затем reel review")]
+            vec![Line::from("Карточек нет").bold(), Line::from("Добавьте: tadash add владелец/проект, затем tadash review")]
         } else {
             vec![
                 Line::from("Выпуск закончился").bold(),

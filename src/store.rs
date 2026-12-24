@@ -66,7 +66,7 @@ impl Store {
             .filter(|p| p.is_absolute())
             .or_else(|| std::env::home_dir().map(|h| h.join(".local/share")))
             .context("не найдена домашняя папка")?;
-        let dir = base.join("reel");
+        let dir = base.join("tadash");
         std::fs::create_dir_all(&dir).with_context(|| format!("не создать {}", dir.display()))?;
         Ok(Self { dir })
     }
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn broken_file_is_an_error_not_a_reset() {
-        let dir = std::env::temp_dir().join(format!("reel-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tadash-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let st = Store { dir: dir.clone() };
         let mut s = State::default();
