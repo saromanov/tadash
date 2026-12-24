@@ -1,0 +1,120 @@
+//! Подбор выпуска. Звёзды в ранжировании не участвуют.
+use crate::card::{Card, hash};
+use crate::store::State;
+
+/// Из каждых пяти карточек минимум две — о малоизвестных проектах,
+/// а пятая выбирается без оглядки на интересы.
+pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>) -> Vec<String> {
+    let mut pool: Vec<(&Card, String)> = cards
+        .iter()
+        .filter(|c| lang.is_none_or(|l| c.lang.eq_ignore_ascii_case(l)))
+        .map(|c| (c, c.id()))
+        .filter(|(_, id)| !st.hidden.contains(id))
+        .collect();
+    // Сначала невиденное. Не хватает — добираем то, что видели давнее всего.
+    pool.sort_by_key(|(_, id)| (st.seen.get(id).copied(), hash(&format!("{id}{seed}"))));
+    let fresh = pool.iter().filter(|(_, id)| !st.seen.contains_key(id)).count();
+    pool.truncate(fresh.max(n));
+
+    let mut out: Vec<(&Card, String)> = Vec::new();
+    while out.len() < n && !pool.is_empty() {
+        let k = out.len();
+        let small = out.iter().filter(|(c, _)| !c.known).count();
+        let need_small = small * 5 < (k + 1) * 2;
+        let explore = k % 5 == 4;
+        let rank = |c: &Card, id: &str| {
+            let mut s = 0.0;
+            if need_small && !c.known {
+                s += 100.0;
+            }
+            let last: Vec<&Card> = out.iter().rev().take(2).map(|(c, _)| *c).collect();
+            if lang.is_none() && last.len() == 2 && last.iter().all(|l| l.lang == c.lang) {
+                s -= 20.0;
+            }
+            if last.first().is_some_and(|l| l.repo == c.repo) {
+                s -= 40.0;
+            }
+            if st.seen.contains_key(id) {
+                s -= 1000.0;
+            }
+            let jitter = (hash(&format!("{seed}{id}")) % 1000) as f32 / 1000.0;
+            s + jitter + c.quality as f32 / 200.0 + if explore { 0.0 } else { 2.0 * affinity(c, st) }
+        };
+        let best = (0..pool.len())
+            .max_by(|&a, &b| rank(pool[a].0, &pool[a].1).total_cmp(&rank(pool[b].0, &pool[b].1)))
+            .unwrap();
+        let chosen = pool.swap_remove(best);
+        out.push(chosen);
+    }
+    out.into_iter().map(|(_, id)| id).collect()
+}
+
+/// Совпадение с интересами, от -1 до 1.
+fn affinity(c: &Card, st: &State) -> f32 {
+    let tags = c.tags();
+    let sum: f32 = tags.iter().filter_map(|t| st.interests.get(t)).sum();
+    (sum / (tags.len().max(1) as f32).sqrt() / 3.0).tanh()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn card(i: usize, lang: &str, known: bool) -> Card {
+        Card {
+            repo: format!("o{i}/p{i}"), hook: "h".into(), demo: vec![format!("$ p{i}"), "x".into()],
+            about: String::new(), lang: lang.into(), topics: vec![], license: String::new(),
+            known, quality: 50,
+        }
+    }
+    fn deck() -> Vec<Card> {
+        (0..40).map(|i| card(i, ["Go", "Rust", "C"][i % 3], i % 8 != 0)).collect()
+    }
+
+    #[test]
+    fn small_projects_get_their_share() {
+        let cards = deck(); // малоизвестных всего 5 из 40
+        for seed in 0..50 {
+            let p = pick(&cards, &State::default(), 10, seed, None);
+            assert_eq!(p.len(), 10);
+            let small = cards.iter().filter(|c| !c.known && p.contains(&c.id())).count();
+            assert!(small >= 4, "seed {seed}: {small}");
+        }
+    }
+
+    #[test]
+    fn interests_change_the_feed() {
+        let cards = deck();
+        let mut st = State::default();
+        let rust = |st: &State| -> usize {
+            (0..50).map(|s| pick(&cards, st, 10, s, None).iter()
+                .filter(|id| cards.iter().any(|c| c.id() == **id && c.lang == "Rust")).count()).sum()
+        };
+        let before = rust(&st);
+        st.signal(&cards[1], 6.0);
+        assert!(rust(&st) > before + 50, "{before} -> {}", rust(&st));
+    }
+
+    #[test]
+    fn unseen_first_hidden_never() {
+        let cards = deck();
+        let mut st = State::default();
+        let first = pick(&cards, &st, 10, 1, None);
+        for id in &first {
+            st.seen.insert(id.clone(), 1);
+        }
+        let second = pick(&cards, &st, 10, 1, None);
+        assert!(second.iter().all(|id| !first.contains(id)));
+        st.hidden.extend(cards.iter().take(35).map(Card::id));
+        let rest = pick(&cards, &st, 10, 1, None);
+        assert_eq!(rest.len(), 5);
+        assert!(rest.iter().all(|id| !st.hidden.contains(id)));
+    }
+
+    #[test]
+    fn language_filter() {
+        let cards = deck();
+        let p = pick(&cards, &State::default(), 5, 1, Some("rust"));
+        assert!(p.iter().all(|id| cards.iter().any(|c| c.id() == *id && c.lang == "Rust")));
+    }
+}
