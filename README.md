@@ -12,11 +12,31 @@ projects while there are any left to show.
 
 ## Install
 
-You need Rust 1.89.0 or newer.
+Linux (x86_64):
 
 ```sh
-cargo install --git https://github.com/saromanov/tadash
-tadash
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/saromanov/tadash/releases/latest/download/tadash-x86_64-unknown-linux-musl.tar.gz | tar -xz -C ~/.local/bin tadash
+```
+
+macOS (Intel):
+
+```sh
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/saromanov/tadash/releases/latest/download/tadash-x86_64-apple-darwin.tar.gz | tar -xz -C ~/.local/bin tadash
+```
+
+Make sure `~/.local/bin` is in your `PATH`, then run `tadash`.
+
+Builds for Linux on ARM and Windows, along with `SHA256SUMS`, are on the
+[releases page](https://github.com/saromanov/tadash/releases/latest). The macOS and Windows
+builds are not signed, so the system may warn you if you download them with a browser.
+
+There is no ready-made build for Apple silicon Macs yet. There, or anywhere else with
+Rust 1.89 or newer, you can build Tadash yourself:
+
+```sh
+cargo install --locked --git https://github.com/saromanov/tadash
 ```
 
 ## Commands
