@@ -1,9 +1,9 @@
-//! Подбор выпуска. Звёзды в ранжировании не участвуют.
+//! Builds a pack of cards. Stars play no part in the ranking.
 use crate::card::{Card, hash};
 use crate::store::State;
 
-/// Из каждых пяти карточек минимум две — о малоизвестных проектах,
-/// а пятая выбирается без оглядки на интересы.
+/// At least two of every five cards are about little-known projects,
+/// and every fifth is picked regardless of interests.
 pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>) -> Vec<String> {
     let mut pool: Vec<(&Card, String)> = cards
         .iter()
@@ -11,7 +11,7 @@ pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>)
         .map(|c| (c, c.id()))
         .filter(|(_, id)| !st.hidden.contains(id))
         .collect();
-    // Сначала невиденное. Не хватает — добираем то, что видели давнее всего.
+    // Unseen cards first. If there are too few, add the ones seen longest ago.
     pool.sort_by_key(|(_, id)| (st.seen.get(id).copied(), hash(&format!("{id}{seed}"))));
     let fresh = pool.iter().filter(|(_, id)| !st.seen.contains_key(id)).count();
     pool.truncate(fresh.max(n));
@@ -49,7 +49,7 @@ pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>)
     out.into_iter().map(|(_, id)| id).collect()
 }
 
-/// Совпадение с интересами, от -1 до 1.
+/// Match with the interests, from -1 to 1.
 fn affinity(c: &Card, st: &State) -> f32 {
     let tags = c.tags();
     let sum: f32 = tags.iter().filter_map(|t| st.interests.get(t)).sum();
@@ -73,7 +73,7 @@ mod tests {
 
     #[test]
     fn small_projects_get_their_share() {
-        let cards = deck(); // малоизвестных всего 5 из 40
+        let cards = deck(); // only 5 of 40 are little-known
         for seed in 0..50 {
             let p = pick(&cards, &State::default(), 10, seed, None);
             assert_eq!(p.len(), 10);

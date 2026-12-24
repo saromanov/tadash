@@ -1,4 +1,4 @@
-//! Извлечение демонстраций из README. Без LLM: Markdown-парсер и правила.
+//! Extracts demos from a README. No LLM: a Markdown parser and rules.
 use crate::card::{clean, is_cmd};
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ pub struct Demo {
 struct Block {
     lang: String,
     text: String,
-    /// Абзац прямо перед блоком.
+    /// The paragraph right before the block.
     lead: String,
 }
 
@@ -40,7 +40,7 @@ fn blocks(md: &str) -> Vec<Block> {
             }),
             Event::Start(Tag::Paragraph | Tag::Heading { .. }) => buf.clear(),
             Event::End(TagEnd::Paragraph) => lead = std::mem::take(&mut buf),
-            // Абзац из прошлого раздела к новому блоку не относится.
+            // A paragraph from the previous section does not belong to the new block.
             Event::End(TagEnd::Heading(_)) => {
                 lead.clear();
                 buf.clear();
@@ -53,7 +53,7 @@ fn blocks(md: &str) -> Vec<Block> {
     out
 }
 
-/// "❯ cmd" и "$ cmd" приводятся к "$ cmd".
+/// Turns "❯ cmd" and "$ cmd" into "$ cmd".
 fn normalize(line: &str) -> String {
     let l = clean(line.trim_end());
     let t = l.trim_start();
@@ -82,8 +82,8 @@ fn is_shell(lang: &str) -> bool {
     matches!(lang, "sh" | "bash" | "shell" | "zsh" | "console" | "shell-session" | "shellsession")
 }
 
-/// Имена, под которыми инструмент вызывают: имя репозитория и самая частая
-/// незнакомая программа в примерах (foldback запускается как `fb`).
+/// Names the tool is called by: the repository name and the most frequent
+/// unfamiliar program in the examples (foldback runs as `fb`).
 fn own_names(repo: &str, blocks: &[Block]) -> Vec<String> {
     let name = repo.rsplit('/').next().unwrap_or(repo).to_lowercase();
     let mut names = vec![name.clone()];
@@ -123,7 +123,7 @@ fn is_setup(cmd: &str) -> bool {
         })
 }
 
-/// Все пригодные демонстрации, лучшие впереди.
+/// All usable demos, best first.
 pub fn demos(md: &str, repo: &str, description: &str) -> Vec<Demo> {
     let bl = blocks(md);
     let names = own_names(repo, &bl);
@@ -131,7 +131,7 @@ pub fn demos(md: &str, repo: &str, description: &str) -> Vec<Demo> {
     for (i, b) in bl.iter().enumerate() {
         let mut lines: Vec<String> = b.text.lines().map(normalize).collect();
         if !lines.iter().any(|l| is_cmd(l)) {
-            // Команда в одном блоке, вывод в следующем с пояснением "Output:".
+            // The command is in one block, its output in the next one, introduced by "Output:".
             let single = is_shell(&b.lang) && lines.len() == 1 && !lines[0].starts_with('#');
             let next = bl.get(i + 1).filter(|n| {
                 let l = n.lead.to_lowercase();
@@ -142,7 +142,7 @@ pub fn demos(md: &str, repo: &str, description: &str) -> Vec<Demo> {
             lines[0] = format!("$ {}", lines[0].trim_start());
             lines.extend(next.text.lines().map(normalize));
         }
-        // Отрезаем всё до первой команды: заголовки окон, комментарии.
+        // Cut everything before the first command: window titles, comments.
         let start = lines.iter().position(|l| is_cmd(l)).unwrap_or(0);
         lines.drain(..start);
         while lines.last().is_some_and(|l| l.is_empty()) {
@@ -151,7 +151,7 @@ pub fn demos(md: &str, repo: &str, description: &str) -> Vec<Demo> {
         if let Some(quality) = score(&lines, &names) {
             if lines.len() > MAX_LINES {
                 lines.truncate(MAX_LINES - 1);
-                lines.push("… (вывод сокращён)".into());
+                lines.push("… (output truncated)".into());
             }
             out.push(Demo { hook: hook(&b.lead, description, repo), lines, quality });
         }
@@ -160,7 +160,7 @@ pub fn demos(md: &str, repo: &str, description: &str) -> Vec<Demo> {
     out
 }
 
-/// None — показывать нечего: нет вывода, это установка или чужой инструмент.
+/// None means nothing to show: no output, a setup step or someone else's tool.
 fn score(lines: &[String], names: &[String]) -> Option<u8> {
     let cmds: Vec<&String> = lines.iter().filter(|l| is_cmd(l)).collect();
     let output: Vec<&String> = lines
@@ -168,7 +168,7 @@ fn score(lines: &[String], names: &[String]) -> Option<u8> {
         .enumerate()
         .filter(|(i, l)| {
             let t = l.trim();
-            // Продолжение команды после "\\" и команда без "$" — ещё не вывод.
+            // A continuation after "\\" or a command without "$" is not output yet.
             let continued = *i > 0 && lines[i - 1].ends_with('\\');
             let bare_cmd = t.contains(" -") && names.iter().any(|n| program(t) == n);
             !is_cmd(l) && !t.is_empty() && !t.starts_with('#') && !continued && !bare_cmd
@@ -260,7 +260,7 @@ mod tests {
     fn output_in_next_block() {
         let md = "```sh\nfoo run\n```\nOutput:\n```\nall good\n```\n";
         assert_eq!(demos(md, "me/foo", "d")[0].lines, ["$ foo run", "all good"]);
-        // Без пояснения второй блок может быть чем угодно, например конфигом.
+        // Without an introduction the second block could be anything, such as a config.
         let md = "```sh\nfoo run\n```\nConfig file\n```\na = 1\n```\n";
         assert!(demos(md, "me/foo", "d").is_empty());
     }
@@ -276,6 +276,6 @@ mod tests {
         let md = format!("```\n$ foo x\n{}```", "line\n".repeat(50));
         let d = demos(&md, "me/foo", "d");
         assert_eq!(d[0].lines.len(), MAX_LINES);
-        assert!(d[0].lines.last().unwrap().contains("сокращён"));
+        assert!(d[0].lines.last().unwrap().contains("truncated"));
     }
 }

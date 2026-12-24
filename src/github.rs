@@ -53,12 +53,12 @@ impl GitHub {
         if let Some(t) = &self.token {
             req = req.header("Authorization", format!("Bearer {t}"));
         }
-        let mut res = req.call().context("GitHub не отвечает")?;
+        let mut res = req.call().context("GitHub is not responding")?;
         match res.status().as_u16() {
             200 => Ok(res.body_mut().read_json()?),
-            403 | 429 => bail!("лимит запросов GitHub исчерпан: подождите минуту или задайте GITHUB_TOKEN"),
-            404 => bail!("репозиторий не найден"),
-            s => bail!("GitHub ответил {s}"),
+            403 | 429 => bail!("GitHub rate limit reached: wait a minute or set GITHUB_TOKEN"),
+            404 => bail!("repository not found"),
+            s => bail!("GitHub returned {s}"),
         }
     }
 
@@ -70,7 +70,7 @@ impl GitHub {
 
     pub fn repo(&self, name: &str) -> Result<Repo> {
         if !valid_repo(name) {
-            bail!("нужен формат владелец/проект");
+            bail!("expected owner/project");
         }
         self.api(&format!("/repos/{name}"), &[])
     }
@@ -82,13 +82,13 @@ impl GitHub {
             match res.status().as_u16() {
                 200 => return Ok(Some(res.body_mut().read_to_string()?)),
                 404 => {}
-                s => bail!("README {repo}: ответ {s}"),
+                s => bail!("README of {repo}: status {s}"),
             }
         }
         Ok(None)
     }
 
-    /// Лучшие карточки репозитория, не больше `max`.
+    /// The best cards of a repository, at most `max`.
     pub fn cards(&self, r: &Repo, max: usize) -> Result<Vec<Card>> {
         if !valid_repo(&r.full_name) {
             return Ok(vec![]);
@@ -113,7 +113,7 @@ impl GitHub {
             .collect())
     }
 
-    /// Загружает README в несколько потоков. Возвращает карточки и число ошибок.
+    /// Downloads READMEs on several threads. Returns the cards and the error count.
     pub fn cards_for(&self, repos: &[Repo], max: usize) -> (Vec<Card>, usize) {
         let (next, errors) = (AtomicUsize::new(0), AtomicUsize::new(0));
         let out = Mutex::new(Vec::new());

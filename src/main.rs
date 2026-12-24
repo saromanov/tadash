@@ -13,11 +13,11 @@ use std::collections::BTreeSet;
 use std::io::IsTerminal;
 use store::Store;
 
-/// Лента коротких терминальных демонстраций open source проектов
+/// A feed of short terminal demos of open source projects
 #[derive(Parser)]
 #[command(version)]
 struct Cli {
-    /// Показывать только проекты на этом языке
+    /// Show only projects in this language
     #[arg(long)]
     lang: Option<String>,
     #[command(subcommand)]
@@ -26,28 +26,28 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Найти проекты на GitHub и сделать из README кандидатов в ленту
+    /// Find projects on GitHub and turn their READMEs into candidate cards
     Collect {
-        /// Язык проектов
+        /// Project language
         #[arg(long, default_value = "Rust")]
         lang: String,
-        /// Тема GitHub
+        /// GitHub topic
         #[arg(long, default_value = "cli")]
         topic: String,
-        /// Сколько репозиториев просмотреть (до 100)
+        /// How many repositories to look at (up to 100)
         #[arg(long, default_value_t = 50)]
         limit: usize,
-        /// Искать известные проекты вместо проектов без звёзд
+        /// Look for well-known projects instead of projects with no stars
         #[arg(long)]
         known: bool,
     },
-    /// Сделать кандидатов из конкретного репозитория
+    /// Make candidate cards from one repository
     Add { repo: String },
-    /// Отобрать кандидатов: принять, отклонить, переписать фразу
+    /// Review candidates: accept, reject or rewrite the hook
     Review,
-    /// Показать сохранённые проекты
+    /// List saved projects
     Saved,
-    /// Показать накопленные интересы и размер каталога
+    /// Show learned interests and the catalog size
     Stats,
 }
 
@@ -61,24 +61,24 @@ fn main() -> Result<()> {
             if let Some(l) = &cli.lang
                 && !cards.iter().any(|c| c.lang.eq_ignore_ascii_case(l))
             {
-                bail!("в каталоге нет карточек на {l}. Попробуйте: tadash collect --lang {l}");
+                bail!("no {l} cards in the catalog. Try: tadash collect --lang {l}");
             }
             ui::run(&store, cards, cli.lang)
         }
         Some(Cmd::Collect { lang, topic, limit, known }) => {
             if [&lang, &topic].iter().any(|s| s.contains([' ', '"', ':'])) {
-                bail!("язык и тема должны быть одним словом");
+                bail!("language and topic must be single words");
             }
             let stars = if known { ">=1000" } else { "0" };
             let q = format!("topic:{topic} language:{lang} stars:{stars} archived:false fork:false");
             let gh = GitHub::new();
             let repos = gh.search(&q, limit)?;
-            println!("Найдено проектов: {}. Читаю README…", repos.len());
+            println!("Projects found: {}. Reading READMEs…", repos.len());
             let (cards, errors) = gh.cards_for(&repos, 1);
             if errors > 0 {
-                eprintln!("Не удалось загрузить README: {errors}");
+                eprintln!("READMEs that failed to load: {errors}");
             }
-            println!("С пригодной демонстрацией: {}", cards.len());
+            println!("With a usable demo: {}", cards.len());
             enqueue(&store, cards, false)
         }
         Some(Cmd::Add { repo }) => {
@@ -87,14 +87,14 @@ fn main() -> Result<()> {
             let r = gh.repo(name.trim_end_matches('/').trim_end_matches(".git"))?;
             let cards = gh.cards(&r, 3)?;
             if cards.is_empty() {
-                bail!("в README {} нет команды с выводом, карточку сделать не из чего", r.full_name);
+                bail!("the README of {} has no command with output to make a card from", r.full_name);
             }
             enqueue(&store, cards, true)
         }
         Some(Cmd::Review) => {
             need_terminal()?;
             let r = ui::review(&store)?;
-            println!("Принято {}, отклонено {}, осталось {}", r.accepted, r.rejected, r.left);
+            println!("Accepted {}, rejected {}, left {}", r.accepted, r.rejected, r.left);
             Ok(())
         }
         Some(Cmd::Saved) => {
@@ -103,7 +103,7 @@ fn main() -> Result<()> {
                 println!("{}\n  {}", c.hook, c.url());
             }
             if st.saved.is_empty() {
-                println!("Пока ничего не сохранено");
+                println!("Nothing saved yet");
             }
             Ok(())
         }
@@ -113,12 +113,12 @@ fn main() -> Result<()> {
 
 fn need_terminal() -> Result<()> {
     if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
-        bail!("эту команду нужно запускать в терминале");
+        bail!("this command needs a terminal");
     }
     Ok(())
 }
 
-/// Кладёт новых кандидатов в очередь. При ручном добавлении прошлый отказ не мешает.
+/// Queues new candidates. A manual add ignores an earlier rejection.
 fn enqueue(store: &Store, cards: Vec<Card>, manual: bool) -> Result<()> {
     let mut queue = store.queue()?;
     let rejected = store.state()?.rejected;
@@ -130,9 +130,9 @@ fn enqueue(store: &Store, cards: Vec<Card>, manual: bool) -> Result<()> {
         }
     }
     store.save_queue(&queue)?;
-    println!("Новых кандидатов: {}, в очереди: {}", queue.len() - before, queue.len());
+    println!("New candidates: {}, in the queue: {}", queue.len() - before, queue.len());
     if !queue.is_empty() {
-        println!("Отобрать: tadash review");
+        println!("Review them: tadash review");
     }
     Ok(())
 }
@@ -140,13 +140,13 @@ fn enqueue(store: &Store, cards: Vec<Card>, manual: bool) -> Result<()> {
 fn stats(store: &Store) -> Result<()> {
     let (st, cards) = (store.state()?, store.catalog()?);
     let small = cards.iter().filter(|c| !c.known).count();
-    println!("Карточек: {} (малоизвестных проектов {small})", cards.len());
-    println!("Просмотрено {}, сохранено {}, скрыто {}", st.seen.len(), st.saved.len(), st.hidden.len());
-    println!("В очереди на отбор: {}", store.queue()?.len());
+    println!("Cards: {} (little-known projects: {small})", cards.len());
+    println!("Seen {}, saved {}, hidden {}", st.seen.len(), st.saved.len(), st.hidden.len());
+    println!("Waiting for review: {}", store.queue()?.len());
     let mut tags: Vec<_> = st.interests.iter().filter(|(_, w)| w.abs() >= 0.5).collect();
     tags.sort_by(|a, b| b.1.total_cmp(a.1));
     if !tags.is_empty() {
-        println!("\nИнтересы");
+        println!("\nInterests");
         for (t, w) in tags.iter().take(15) {
             println!("  {t:<20} {w:>5.1}");
         }

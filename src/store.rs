@@ -17,15 +17,15 @@ pub struct Pack {
 #[derive(Default, Serialize, Deserialize, Debug)]
 #[serde(default)]
 pub struct State {
-    /// В порядке сохранения.
+    /// In the order they were saved.
     pub saved: Vec<String>,
     pub hidden: BTreeSet<String>,
-    /// id карточки → день последнего показа.
+    /// Card id → day it was last shown.
     pub seen: BTreeMap<String, u64>,
-    /// Язык или тема → вес интереса.
+    /// Language or topic → interest weight.
     pub interests: BTreeMap<String, f32>,
     pub pack: Pack,
-    /// Репозитории, отклонённые при отборе.
+    /// Repositories rejected during review.
     pub rejected: BTreeSet<String>,
 }
 
@@ -65,28 +65,28 @@ impl Store {
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .or_else(|| std::env::home_dir().map(|h| h.join(".local/share")))
-            .context("не найдена домашняя папка")?;
+            .context("home directory not found")?;
         let dir = base.join("tadash");
-        std::fs::create_dir_all(&dir).with_context(|| format!("не создать {}", dir.display()))?;
+        std::fs::create_dir_all(&dir).with_context(|| format!("cannot create {}", dir.display()))?;
         Ok(Self { dir })
     }
 
-    /// Нет файла — значение по умолчанию. Повреждённый файл — ошибка, чтобы
-    /// не затереть данные пустым состоянием.
+    /// A missing file gives the default. A broken file is an error, so that
+    /// user data is never overwritten with an empty state.
     fn load<T: DeserializeOwned + Default>(&self, name: &str) -> Result<T> {
         let path = self.dir.join(name);
         match std::fs::read(&path) {
             Ok(b) => serde_json::from_slice(&b)
-                .with_context(|| format!("файл {} повреждён", path.display())),
+                .with_context(|| format!("{} is corrupted", path.display())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
-            Err(e) => Err(e).with_context(|| format!("не прочитать {}", path.display())),
+            Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
         }
     }
 
     fn save<T: Serialize>(&self, name: &str, value: &T) -> Result<()> {
         let (path, tmp) = (self.dir.join(name), self.dir.join(format!("{name}.tmp")));
         std::fs::write(&tmp, serde_json::to_vec_pretty(value)?)?;
-        std::fs::rename(&tmp, &path).with_context(|| format!("не записать {}", path.display()))
+        std::fs::rename(&tmp, &path).with_context(|| format!("cannot write {}", path.display()))
     }
 
     pub fn state(&self) -> Result<State> {
@@ -102,9 +102,9 @@ impl Store {
         self.save("queue.json", &q)
     }
 
-    /// Встроенные карточки плюс одобренные пользователем.
+    /// Built-in cards plus the ones the user accepted.
     pub fn catalog(&self) -> Result<Vec<Card>> {
-        let mut cards: Vec<Card> = serde_json::from_str(BUILTIN).context("встроенный каталог")?;
+        let mut cards: Vec<Card> = serde_json::from_str(BUILTIN).context("built-in catalog")?;
         let mut ids: BTreeSet<String> = cards.iter().map(Card::id).collect();
         cards.extend(self.load::<Vec<Card>>("cards.json")?.into_iter().filter(|c| ids.insert(c.id())));
         Ok(cards)

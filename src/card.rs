@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Одна карточка ленты. `demo` — строки терминала, команды начинаются с "$ ".
+/// A feed card. `demo` holds terminal lines; commands start with "$ ".
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Card {
     pub repo: String,
@@ -14,10 +14,10 @@ pub struct Card {
     pub topics: Vec<String>,
     #[serde(default)]
     pub license: String,
-    /// Известный проект. Влияет только на баланс ленты и не показывается зрителю.
+    /// A well-known project. Only used to balance the feed, never shown to the viewer.
     #[serde(default)]
     pub known: bool,
-    /// Оценка демонстрации 0–100.
+    /// Demo score, 0–100.
     #[serde(default)]
     pub quality: u8,
 }
@@ -32,12 +32,12 @@ impl Card {
         format!("https://github.com/{}", self.repo)
     }
 
-    /// Признаки, по которым копятся интересы.
+    /// Tags that interests are built from.
     pub fn tags(&self) -> Vec<String> {
         let mut tags: Vec<String> = Vec::new();
         for t in std::iter::once(&self.lang).chain(&self.topics) {
             let t = t.to_lowercase();
-            // cli есть почти у всех карточек и ничего не говорит об интересах.
+            // Almost every card has the cli topic, so it says nothing about interests.
             if !t.is_empty() && t != "cli" && !tags.contains(&t) {
                 tags.push(t);
             }
@@ -50,15 +50,15 @@ pub fn is_cmd(line: &str) -> bool {
     line.starts_with("$ ")
 }
 
-/// FNV-1a: одинаков между запусками, в отличие от стандартного хешера.
+/// FNV-1a: stable between runs, unlike the standard hasher.
 pub fn hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf29ce484222325, |h, b| {
         (h ^ b as u64).wrapping_mul(0x100000001b3)
     })
 }
 
-/// Чужой текст не должен управлять терминалом: убираем ESC и прочие
-/// управляющие символы, а также невидимые и меняющие направление письма.
+/// Third-party text must not control the terminal: drop ESC and other control
+/// characters, as well as invisible and direction-changing ones.
 pub fn clean(s: &str) -> String {
     s.replace('\t', "    ")
         .chars()
@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn clean_removes_terminal_control() {
         assert_eq!(clean("a\x1b[2Jb\u{202e}c\x07\u{9b}"), "a[2Jbc");
-        assert_eq!(clean("привет\t✓"), "привет    ✓");
+        assert_eq!(clean("naïve\t✓"), "naïve    ✓");
     }
 
     #[test]

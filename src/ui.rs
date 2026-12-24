@@ -15,11 +15,11 @@ use unicode_width::UnicodeWidthChar;
 pub const PACK: usize = 10;
 const ACCENT: Color = Color::Cyan;
 
-// ---------- проигрывание ----------
+// ---------- playback ----------
 
-/// Сколько строк и символов последней строки видно к моменту `t`.
+/// How many lines, and characters of the last line, are visible at time `t`.
 struct Playback {
-    /// Для каждой строки: начало и длительность появления.
+    /// Start and duration of each line.
     marks: Vec<(f32, f32)>,
     total: f32,
 }
@@ -28,7 +28,7 @@ impl Playback {
     fn new(demo: &[String]) -> Self {
         let outputs = demo.iter().filter(|l| !is_cmd(l)).count().max(1) as f32;
         let step = (3.5 / outputs).min(0.18);
-        let mut t = 0.9; // пауза, чтобы прочитать первую фразу
+        let mut t = 0.9; // a pause to read the hook
         let mut marks = Vec::new();
         for (i, l) in demo.iter().enumerate() {
             if is_cmd(l) {
@@ -46,7 +46,7 @@ impl Playback {
         Self { marks, total: t + 0.6 }
     }
 
-    /// Число видимых символов строки; None — строка ещё не появилась.
+    /// Visible characters of a line; None if the line has not appeared yet.
     fn chars(&self, i: usize, len: usize, t: f32) -> Option<usize> {
         let (start, dur) = self.marks[i];
         if t < start {
@@ -91,7 +91,7 @@ fn style_line(s: String, full: &str) -> Line<'static> {
     }
 }
 
-/// Рамка-терминал. Если строк больше, чем места, видна нижняя часть.
+/// The terminal frame. When there are more lines than space, the bottom is shown.
 fn draw_demo(f: &mut Frame, area: Rect, card: &Card, t: f32) {
     let play = Playback::new(&card.demo);
     let block = Block::bordered().border_type(BorderType::Rounded).border_style(Color::DarkGray);
@@ -122,11 +122,11 @@ fn centered(f: &Frame) -> Rect {
 
 fn wrapped_height(s: &str, width: u16) -> u16 {
     let w: usize = s.chars().map(|c| c.width().unwrap_or(0)).sum();
-    // С запасом на перенос по словам.
+    // Leaves some room for word wrapping.
     (w as u16).div_ceil(width.saturating_sub(8).max(1)).clamp(1, 3)
 }
 
-/// Русская раскладка не должна ломать управление.
+/// Shortcuts must keep working on a Russian keyboard layout.
 fn latin(c: char) -> char {
     let c = c.to_lowercase().next().unwrap_or(c);
     let (ru, en) = ("йукенщывфолдячсмть", "qertyosdajklzxcvnm");
@@ -139,17 +139,17 @@ fn is_quit(k: &KeyEvent) -> bool {
         && matches!(k.code, KeyCode::Char(c) if latin(c) == 'c')
 }
 
-// ---------- лента ----------
+// ---------- feed ----------
 
 #[derive(PartialEq, Clone, Copy, Debug)]
 enum Screen {
     Feed,
     Saved,
-    /// Просмотр сохранённой карточки.
+    /// Viewing a saved card.
     SavedCard,
 }
 
-/// Что уже засчитано за текущий показ, чтобы повторные нажатия не копили вес.
+/// What was already counted for this showing, so repeated keys add no weight.
 #[derive(Default)]
 struct Counted {
     open: bool,
@@ -205,7 +205,7 @@ impl App {
         }
     }
 
-    /// Начать показ текущей карточки.
+    /// Start showing the current card.
     fn start(&mut self) {
         self.t = 0.0;
         self.paused = false;
@@ -242,7 +242,7 @@ impl App {
     fn next(&mut self) {
         if self.screen == Screen::Feed {
             if let Some(c) = self.current() {
-                // Быстрый пропуск — слабый сигнал: проект мог быть знаком.
+                // A quick skip is a weak signal: the project may be familiar already.
                 let w = if self.done(&c) { 0.5 } else { -0.3 };
                 self.state.signal(&c, w);
                 self.pack.pos += 1;
@@ -265,7 +265,7 @@ impl App {
     fn toggle_save(&mut self) {
         if let Some(c) = self.current() {
             let added = self.state.toggle_saved(&c);
-            self.note = if added { "Сохранено" } else { "Убрано из сохранённого" }.into();
+            self.note = if added { "Saved" } else { "Removed from saved" }.into();
             let n = self.saved().len();
             if self.screen != Screen::Feed {
                 self.sel = self.sel.min(n.saturating_sub(1));
@@ -311,8 +311,8 @@ impl App {
             KeyCode::Char('o') => {
                 if let Some(c) = self.current() {
                     self.note = match open_url(&c.url()) {
-                        Ok(()) => format!("Открываю {}", c.repo),
-                        Err(_) => format!("Браузер не открылся: {}", c.url()),
+                        Ok(()) => format!("Opening {}", c.repo),
+                        Err(_) => format!("Could not open a browser: {}", c.url()),
                     };
                     if !self.counted.open {
                         self.counted.open = true;
@@ -339,7 +339,7 @@ impl App {
                 if let Some(c) = self.current() {
                     self.state.hidden.insert(c.id());
                     self.state.signal(&c, -3.0);
-                    self.note = "Больше не покажу, похожих будет меньше".into();
+                    self.note = "Hidden. You will see less like this".into();
                     self.pack.pos += 1;
                     self.start();
                 }
@@ -367,11 +367,11 @@ impl App {
             }
         }
         let keys = match self.screen {
-            _ if self.help => "любая клавиша  закрыть",
-            Screen::Saved => "↑↓ выбрать   Enter смотреть   s убрать   o GitHub   Tab лента   q выход",
-            Screen::SavedCard => "↑↓ листать   r повтор   s убрать   o GitHub   Esc список   q выход",
-            Screen::Feed if self.current().is_none() => "m ещё   ↑ назад   Tab сохранённое   q выход",
-            Screen::Feed => "↓ дальше   ↑ назад   s сохранить   x не моё   o GitHub   Tab сохранённое   ? все клавиши",
+            _ if self.help => "any key  close",
+            Screen::Saved => "↑↓ select   Enter watch   s remove   o GitHub   Tab feed   q quit",
+            Screen::SavedCard => "↑↓ browse   r replay   s remove   o GitHub   Esc list   q quit",
+            Screen::Feed if self.current().is_none() => "m more   ↑ back   Tab saved   q quit",
+            Screen::Feed => "↓ next   ↑ back   s save   x not for me   o GitHub   Tab saved   ? all keys",
         };
         let line = if self.note.is_empty() {
             Line::from(keys).dark_gray()
@@ -386,10 +386,10 @@ impl App {
             if on { Span::from(name).bold().underlined() } else { Span::from(name).dark_gray() }
         };
         let feed = self.screen == Screen::Feed;
-        let mut left = vec![Span::from("▶ tadash   ").fg(ACCENT).bold(), tab("Лента".into(), feed), "   ".into()];
-        left.push(tab(format!("Сохранённое {}", self.saved().len()), !feed));
+        let mut left = vec![Span::from("▶ tadash   ").fg(ACCENT).bold(), tab("Feed".into(), feed), "   ".into()];
+        left.push(tab(format!("Saved {}", self.saved().len()), !feed));
         if let Some(l) = &self.lang {
-            left.push(Span::from(format!("   только {l}")).fg(ACCENT));
+            left.push(Span::from(format!("   {l} only")).fg(ACCENT));
         }
         f.render_widget(Line::from(left), pad(area));
         if feed && self.current().is_some() {
@@ -419,7 +419,7 @@ impl App {
             Span::from("─".repeat(w - filled)).dark_gray(),
         ]), bar);
 
-        // Имя проекта раскрывается после демонстрации.
+        // The project name is revealed after the demo.
         let text = if self.done(c) || self.screen == Screen::SavedCard {
             let mut meta = vec![Span::from(c.repo.clone()).fg(ACCENT).bold()];
             for m in [&c.lang, &c.license] {
@@ -429,9 +429,9 @@ impl App {
             }
             Text::from(vec![Line::from(meta), Line::from(c.about.clone())])
         } else if self.paused {
-            Text::from("пауза, пробел — продолжить").dark_gray()
+            Text::from("paused, press space to resume").dark_gray()
         } else {
-            Text::from("что это за проект?").dark_gray()
+            Text::from("what is this project?").dark_gray()
         };
         f.render_widget(Paragraph::new(text).wrap(Wrap { trim: true }), info);
     }
@@ -440,7 +440,7 @@ impl App {
         let area = pad(area);
         let saved = self.saved();
         if saved.is_empty() {
-            f.render_widget(Text::from("Здесь пусто. Нажмите s на карточке, чтобы сохранить её.").dark_gray(), area);
+            f.render_widget(Text::from("Nothing here yet. Press s on a card to save it.").dark_gray(), area);
             return;
         }
         let rows = (area.height as usize / 3).max(1);
@@ -463,20 +463,20 @@ impl App {
         let mut top: Vec<_> = self.state.interests.iter().filter(|(_, w)| **w > 0.9).collect();
         top.sort_by(|a, b| b.1.total_cmp(a.1));
         let mut lines = if self.pack.ids.is_empty() {
-            vec![Line::from("Карточек нет").bold(), Line::from("Добавьте: tadash add владелец/проект, затем tadash review")]
+            vec![Line::from("No cards").bold(), Line::from("Add some: tadash add owner/project, then tadash review")]
         } else {
             vec![
-                Line::from("Выпуск закончился").bold(),
+                Line::from("That's all for today").bold(),
                 Line::default(),
-                Line::from(format!("Просмотрено {}, сохранено {kept}", self.pack.ids.len())),
+                Line::from(format!("Seen {}, saved {kept}", self.pack.ids.len())),
             ]
         };
         if !top.is_empty() {
             let names: Vec<&str> = top.iter().take(5).map(|(t, _)| t.as_str()).collect();
-            lines.push(Line::from(format!("Вам заходит: {}", names.join(", "))));
+            lines.push(Line::from(format!("You seem to like: {}", names.join(", "))));
         }
         lines.push(Line::default());
-        lines.push(Line::from("m — ещё карточки с учётом ваших реакций").fg(ACCENT));
+        lines.push(Line::from("m: more cards, tuned to your reactions").fg(ACCENT));
         f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), pad(area));
     }
 }
@@ -487,16 +487,16 @@ fn pad(r: Rect) -> Rect {
 
 fn draw_help(f: &mut Frame, area: Rect) {
     let rows = [
-        ("↓ j", "следующая карточка"), ("↑ k", "предыдущая"),
-        ("пробел", "пауза, в конце — дальше"), ("r", "повторить демонстрацию"),
-        ("s", "сохранить или убрать"), ("x", "не моё: скрыть и показывать меньше похожего"),
-        ("o", "открыть на GitHub"), ("Tab", "лента / сохранённое"), ("q", "выход"),
+        ("↓ j", "next card"), ("↑ k", "previous card"),
+        ("space", "pause; at the end, next card"), ("r", "replay the demo"),
+        ("s", "save or remove"), ("x", "not for me: hide and show less like this"),
+        ("o", "open on GitHub"), ("Tab", "feed / saved"), ("q", "quit"),
     ];
     let mut lines: Vec<Line> = rows.iter()
         .map(|(k, v)| Line::from(vec![Span::from(format!("{k:<9}")).fg(ACCENT).bold(), Span::from(*v)]))
         .collect();
     lines.push(Line::default());
-    lines.push(Line::from("Русская раскладка тоже работает. Демо взяты из README, чужой код не запускается.").dark_gray());
+    lines.push(Line::from("Demos come from project READMEs. No third-party code is ever run.").dark_gray());
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), pad(area));
 }
 
@@ -521,7 +521,7 @@ fn run_loop(term: &mut DefaultTerminal, app: &mut App, store: &Store) -> Result<
     let mut last = Instant::now();
     while !app.quit {
         term.draw(|f| app.draw(f))?;
-        // После конца анимации перерисовывать нечего, ждём клавишу дольше.
+        // Nothing to redraw once the animation ends, so wait for a key longer.
         let animating = !app.paused && app.current().is_some_and(|c| !app.done(&c));
         let wait = Duration::from_millis(if animating { 33 } else { 500 });
         let key = if event::poll(wait)? { Some(event::read()?) } else { None };
@@ -537,7 +537,7 @@ fn run_loop(term: &mut DefaultTerminal, app: &mut App, store: &Store) -> Result<
     Ok(())
 }
 
-// ---------- отбор ----------
+// ---------- review ----------
 
 pub struct Reviewed {
     pub accepted: usize,
@@ -545,7 +545,7 @@ pub struct Reviewed {
     pub left: usize,
 }
 
-/// Очередь кандидатов: y — в ленту, n — отклонить, e — переписать фразу.
+/// Candidate queue: y accepts, n rejects, e rewrites the hook.
 pub fn review(store: &Store) -> Result<Reviewed> {
     let mut queue = store.queue()?;
     let mut state = store.state()?;
@@ -622,7 +622,7 @@ fn draw_review(f: &mut Frame, c: &Card, left: usize, edit: Option<&str>) {
         Constraint::Length(2), Constraint::Length(3), Constraint::Length(demo_h),
         Constraint::Min(0), Constraint::Length(1),
     ]).areas(area);
-    f.render_widget(Line::from(format!("Отбор: осталось {left}, оценка демо {}/100", c.quality)).fg(ACCENT), head);
+    f.render_widget(Line::from(format!("Review: {left} left, demo score {}/100", c.quality)).fg(ACCENT), head);
     let title = match edit {
         Some(t) => Line::from(vec![Span::from(t).bold(), Span::from("█").fg(ACCENT)]),
         None => Line::from(c.hook.as_str()).bold(),
@@ -631,8 +631,8 @@ fn draw_review(f: &mut Frame, c: &Card, left: usize, edit: Option<&str>) {
     draw_demo(f, demo, c, f32::MAX);
     let info_text = vec![Line::from(format!("{}  ·  {}  ·  {}", c.repo, c.lang, c.license)).fg(ACCENT), Line::from(c.about.as_str())];
     f.render_widget(Paragraph::new(info_text).wrap(Wrap { trim: true }), info);
-    let keys = if edit.is_some() { "Enter сохранить фразу   Esc отмена" }
-        else { "y в ленту   n отклонить   e изменить фразу   l позже   o GitHub   q выход" };
+    let keys = if edit.is_some() { "Enter save hook   Esc cancel" }
+        else { "y accept   n reject   e edit hook   l later   o GitHub   q quit" };
     f.render_widget(Line::from(keys).dark_gray(), foot);
 }
 
@@ -643,9 +643,9 @@ mod tests {
 
     fn card(i: usize) -> Card {
         Card {
-            repo: format!("own/tool{i}"), hook: format!("Фраза {i}"),
-            demo: vec![format!("$ tool{i} run"), "✓ готово".into()],
-            about: "Описание".into(), lang: "Rust".into(), topics: vec!["tui".into()],
+            repo: format!("own/tool{i}"), hook: format!("Hook {i}"),
+            demo: vec![format!("$ tool{i} run"), "✓ finished".into()],
+            about: "About".into(), lang: "Rust".into(), topics: vec!["tui".into()],
             license: "MIT".into(), known: false, quality: 70,
         }
     }
@@ -668,10 +668,10 @@ mod tests {
         let mut a = app(3);
         let repo = a.current().unwrap().repo;
         let s = screen(&a, 80, 24);
-        assert!(!s.contains(&repo) && !s.contains("готово"), "{s}");
+        assert!(!s.contains(&repo) && !s.contains("finished"), "{s}");
         a.tick(20.0);
         let s = screen(&a, 80, 24);
-        assert!(s.contains(&repo) && s.contains("готово"), "{s}");
+        assert!(s.contains(&repo) && s.contains("finished"), "{s}");
     }
 
     #[test]
@@ -680,7 +680,7 @@ mod tests {
         press(&mut a, "s");
         assert_eq!(a.state.saved.len(), 1);
         assert_eq!(a.state.interests["tui"], 3.0);
-        press(&mut a, "ы"); // та же клавиша в русской раскладке
+        press(&mut a, "ы"); // the same key on a Russian layout
         assert!(a.state.saved.is_empty());
         assert_eq!(a.state.interests["tui"], 0.0);
     }
@@ -692,7 +692,7 @@ mod tests {
         press(&mut a, "x");
         press(&mut a, "jjjjjjjjj");
         assert!(a.current().is_none());
-        assert!(screen(&a, 80, 24).contains("Выпуск закончился"));
+        assert!(screen(&a, 80, 24).contains("That's all for today"));
         press(&mut a, "m");
         assert!(a.current().is_some());
         assert!(!a.pack.ids.contains(&hidden));
@@ -719,7 +719,7 @@ mod tests {
         press(&mut a, "s");
         assert_eq!((a.state.saved.len(), a.sel, a.screen), (1, 0, Screen::Saved));
         press(&mut a, "s");
-        assert!(screen(&a, 80, 24).contains("Здесь пусто"));
+        assert!(screen(&a, 80, 24).contains("Nothing here yet"));
     }
 
     #[test]
@@ -740,7 +740,7 @@ mod tests {
 
     #[test]
     fn fit_counts_columns() {
-        assert_eq!(fit("абвгд", 4), "абв…");
+        assert_eq!(fit("abcde", 4), "abc…");
         assert_eq!(fit("日本語", 5), "日本…");
         assert_eq!(fit("ok", 2), "ok");
     }

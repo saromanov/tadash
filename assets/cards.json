@@ -1,7 +1,7 @@
 [
  {
   "repo": "mauroalx/headroom",
-  "hook": "Процессор и память в норме, а сервер лежит. Почему?",
+  "hook": "CPU and memory look fine, yet the server is down. Why?",
   "demo": [
    "$ sudo headroom inspect",
    "── NET",
@@ -35,7 +35,7 @@
  },
  {
   "repo": "neguseatama/sieve-notes",
-  "hook": "Сколько ссылок сломается, если разложить заметки по папкам?",
+  "hook": "How many links break if you sort your notes into folders?",
   "demo": [
    "$ sieve-notes plan ./vault --rules rules.txt",
    "notes 3",
@@ -69,7 +69,7 @@
  },
  {
   "repo": "Aruill/pasteprep",
-  "hook": "Что вы чуть не вставили в чат вместе с логом?",
+  "hook": "What did you almost paste into the chat along with that log?",
   "demo": [
    "$ pasteprep --check release.log",
    "pasteprep: 3 sensitive value(s) found in release.log",
@@ -100,7 +100,7 @@
  },
  {
   "repo": "BrainerVirus/youtrack-cli",
-  "hook": "CLI, который понял вашу опечатку",
+  "hook": "A CLI that understood your typo",
   "demo": [
    "$ ytrack issue list --limt 5",
    "ytrack: unknown flag: --limt",
@@ -133,7 +133,7 @@
  },
  {
   "repo": "Hung1510/foldback",
-  "hook": "Удалили не ту папку? rm с отменой",
+  "hook": "Deleted the wrong folder? rm with undo",
   "demo": [
    "$ fb rm src/parser old-notes.md",
    "Deleted 2 items  (fb undo 41)",
@@ -165,7 +165,7 @@
  },
  {
   "repo": "MohibShaikh/bclones",
-  "hook": "Сколько места съели одинаковые node_modules?",
+  "hook": "How much disk do identical node_modules eat?",
   "demo": [
    "$ bclones save --top 3 ~/projects",
    "Up to 21.6 GB can be freed: 1,096,860 package files are copies of others.",
@@ -191,7 +191,7 @@
  },
  {
   "repo": "antonyjose681/arbitrary-precision-calculator",
-  "hook": "0.1 + 0.2 наконец равно 0.3",
+  "hook": "0.1 + 0.2 finally equals 0.3",
   "demo": [
    "$ ./apc",
    "Arbitrary Precision Calculator (APC) v1.0.0",
@@ -222,7 +222,7 @@
  },
  {
   "repo": "buamod/npulab",
-  "hook": "Нейросеть узнаёт картинку за полмиллисекунды",
+  "hook": "A neural net names a picture in half a millisecond",
   "demo": [
    "$ npulab run fastvit-t8-coreml --input assets/sample-photo.png",
    "NPU / Core ML inference — FastViT-T8 (Core ML) (fastvit-t8-coreml)",
@@ -256,7 +256,7 @@
  },
  {
   "repo": "mkopen/battcap",
-  "hook": "Не дать ноутбуку вечно висеть на 100% заряда",
+  "hook": "Stop your laptop from sitting at 100% forever",
   "demo": [
    "$ battcap",
    "Battery  95%, plugged in, not charging",
@@ -282,7 +282,7 @@
  },
  {
   "repo": "mtxr/kevin",
-  "hook": "Что, если README и есть ваш Makefile?",
+  "hook": "What if your README is your Makefile?",
   "demo": [
    "$ kevin",
    "Commands:",
@@ -314,7 +314,7 @@
  },
  {
   "repo": "nevindra/devrun-monitoring",
-  "hook": "Четыре сервиса запущены, один упал. Какой?",
+  "hook": "Four services running, one is broken. Which one?",
   "demo": [
    "$ devrun errors",
    "devrun: 1 of 4 processes broken.",
@@ -349,7 +349,7 @@
  },
  {
   "repo": "nicoleyangcoding/env-drift",
-  "hook": "Какую переменную окружения вы забыли описать?",
+  "hook": "Which environment variable did you forget to document?",
   "demo": [
    "$ env-drift",
    "Missing from .env.example (your code reads these):",
@@ -379,7 +379,7 @@
  },
  {
   "repo": "tinesoft/aigrep",
-  "hook": "Вы это уже обсуждали с ИИ. Только где?",
+  "hook": "You already discussed this with an AI. But where?",
   "demo": [
    "$ aigrep \"rate limit\"",
    "cla · Claude Code · 5 hits · 3 sessions",
@@ -407,7 +407,7 @@
  },
  {
   "repo": "SaiSkipper/log-analyzer",
-  "hook": "Два дня логов сервера на одном экране",
+  "hook": "Two days of server logs on one screen",
   "demo": [
    "$ log-analyzer \"sample_logs/*\" --top 5",
    "════════════════════════════════════════════════════════════════",
@@ -426,7 +426,7 @@
    "  404       75    1.2%  █",
    "  500       20    0.3%  █",
    "  ...",
-   "… (вывод сокращён)"
+   "… (output truncated)"
   ],
   "about": "Desktop app and CLI that turns Apache/Nginx access logs into traffic reports and detects attacks (SQL injection, brute force, scanners)",
   "lang": "Python",
@@ -446,7 +446,7 @@
  },
  {
   "repo": "F-ALTOR/lanping",
-  "hook": "Кто сидит в вашей домашней сети?",
+  "hook": "Who is on your home network?",
   "demo": [
    "$ lanping -subnet 192.168.1.0/24 -all-arp",
    "Found 10 live device(s):",
@@ -474,7 +474,7 @@
  },
  {
   "repo": "blureshot/mail-provider-detect",
-  "hook": "На чьей почте на самом деле живёт GitLab?",
+  "hook": "Whose mail service does GitLab actually use?",
   "demo": [
    "$ mail-provider-detect gitlab.com zendesk.com atlassian.com debian.org example.com",
    "gitlab.com     Google Workspace",
@@ -504,7 +504,7 @@
  },
  {
   "repo": "llnzfr/doublekey",
-  "hook": "YAML молча съел ваш ключ. Найдите дубль",
+  "hook": "YAML silently ate your key. Find the duplicate",
   "demo": [
    "$ doublekey deploy.yaml",
    "deploy.yaml:12:7: error[duplicate-key]: duplicate key 'env' (first defined at 9:7); at $.spec.env"
@@ -526,7 +526,7 @@
  },
  {
   "repo": "zips/jsonlkit",
-  "hook": "Какая строка датасета сломает обучение?",
+  "hook": "Which line of the dataset will break your training?",
   "demo": [
    "$ jsonlkit check chat.jsonl --require messages",
    "chat.jsonl:4:47: the line ends before the JSON does (cut off, or a value split over two lines?)",
@@ -553,7 +553,7 @@
  },
  {
   "repo": "CrawlCove/redirect-chain-checker",
-  "hook": "Одна ссылка, три редиректа. Где лишние?",
+  "hook": "One link, three redirects. Which are pointless?",
   "demo": [
    "$ redirect-chain-checker http://example.com/old",
    "http://example.com/old",
@@ -593,7 +593,7 @@
  },
  {
   "repo": "Marble-rnd/berth",
-  "hook": "Одноразовая машина с Docker одной командой",
+  "hook": "A throwaway machine with Docker in one command",
   "demo": [
    "$ berth up 4cores work",
    "limits: class=human tier=4cores grace=30s idle=5m ttl=8h",
@@ -619,7 +619,7 @@
  },
  {
   "repo": "ViLsonCake/flightradar-cli",
-  "hook": "Где сейчас летают четырёхдвигательные A340?",
+  "hook": "Where are the four-engine A340s flying now?",
   "demo": [
    "$ fli airport arrivals FRA --type A340",
    "Frankfurt Airport arrivals (local time, UTC+01:00)",
@@ -649,7 +649,7 @@
  },
  {
   "repo": "boyter/scc",
-  "hook": "Какой файл проекта страшнее всего трогать?",
+  "hook": "Which file in this project is the scariest to touch?",
   "demo": [
    "$ scc --hotspots",
    "───────────────────────────────────────────────────────────────────────────────",
@@ -688,7 +688,7 @@
  },
  {
   "repo": "raskrebs/sonar",
-  "hook": "Кто занял порт 3000?",
+  "hook": "Who took port 3000?",
   "demo": [
    "$ sonar list --tree",
    "my-app  (3 ports, running)                        ~/code/my-app",
@@ -717,7 +717,7 @@
  },
  {
   "repo": "sharkdp/fd",
-  "hook": "find, который не надо гуглить",
+  "hook": "A find you don't have to google",
   "demo": [
    "$ fd --extension rs | tree --fromfile",
    ".",
@@ -745,7 +745,7 @@
  },
  {
   "repo": "fallow-rs/fallow",
-  "hook": "Функция на 203 строки. Кто её пропустил?",
+  "hook": "A 203-line function. Who let it in?",
   "demo": [
    "$ npx fallow audit --base HEAD~15",
    "Audit scope: 73 changed files vs HEAD~15",
@@ -790,7 +790,7 @@
  },
  {
   "repo": "iwe-org/iwe",
-  "hook": "Заметки в Markdown, по которым можно делать запросы",
+  "hook": "Markdown notes you can query",
   "demo": [
    "$ iwe tree -k project",
    "- [Project](project)",
@@ -830,7 +830,7 @@
  },
  {
   "repo": "vi/websocat",
-  "hook": "curl для WebSocket: поговорить с сервером вживую",
+  "hook": "curl for WebSocket: talk to a server live",
   "demo": [
    "$ websocat ws://ws.vi-server.org/mirror",
    "123",
@@ -859,7 +859,7 @@
  },
  {
   "repo": "reviewdog/reviewdog",
-  "hook": "Линтер ругается только на то, что изменили вы",
+  "hook": "A linter that only complains about what you changed",
   "demo": [
    "$ reviewdog -diff=\"git diff FETCH_HEAD\"",
    "project/run_test.go:61:28: [golint] error strings should not end with punctuation",
@@ -889,7 +889,7 @@
  },
  {
   "repo": "square/certigo",
-  "hook": "Что внутри SSL-сертификата?",
+  "hook": "What is inside an SSL certificate?",
   "demo": [
    "$ certigo dump --verbose squareup-2016.crt",
    "** CERTIFICATE 1 **",
@@ -908,7 +908,7 @@
    "    CommonName: www.squareup.com",
    "Issuer Info:",
    "    Country: US",
-   "… (вывод сокращён)"
+   "… (output truncated)"
   ],
   "about": "A utility to examine and validate certificates in a variety of formats",
   "lang": "Go",
@@ -932,7 +932,7 @@
  },
  {
   "repo": "FrancescoPazz/wynot",
-  "hook": "Вчера работало, сегодня нет. Что сломало?",
+  "hook": "It worked yesterday. What broke it?",
   "demo": [
    "$ npm test",
    "...",
@@ -957,7 +957,7 @@
  },
  {
   "repo": "adegoodyer/save-my-mornings",
-  "hook": "Да знаю я про эту уязвимость. Отстань до марта",
+  "hook": "Yes, I know about that CVE. Leave me alone until March",
   "demo": [
    "$ smm mute CVE-2026-125701 --reason \"no HTTP/3 here\"",
    "✓  curl on shop: CVE-2026-125701",
@@ -981,7 +981,7 @@
  },
  {
   "repo": "emaag/vmgr",
-  "hook": "Навести порядок в видео, ничего не сломав",
+  "hook": "Tidy up your videos without breaking anything",
   "demo": [
    "$ vmgr --dry-run rename Videos",
    "  ○ Acme - beach day.mp4",
@@ -1004,7 +1004,7 @@
  },
  {
   "repo": "kud/shui",
-  "hook": "Красивые сообщения для скриптов одной командой",
+  "hook": "Pretty script messages in one command",
   "demo": [
    "$ shui message success \"Deployment complete\"",
    "✅ Deployment complete",
@@ -1041,7 +1041,7 @@
  },
  {
   "repo": "kenimo49/hook-chain-lens",
-  "hook": "Почему хук Claude Code срабатывает дважды?",
+  "hook": "Why does your Claude Code hook fire twice?",
   "demo": [
    "$ hook-chain-lens doctor",
    "⚠ [W1] \"PreCompact\" has 2 handlers with empty matcher",
@@ -1065,7 +1065,7 @@
  },
  {
   "repo": "mrtoadie/go-clustercheck",
-  "hook": "Какую оценку получит ваш Kubernetes?",
+  "hook": "What grade would your Kubernetes cluster get?",
   "demo": [
    "$ ./clustercheck",
    "",
@@ -1097,7 +1097,7 @@
  },
  {
   "repo": "xuange-hu/vehsec",
-  "hook": "Спросить у машины, что с ней не так",
+  "hook": "Ask your car what is wrong with it",
   "demo": [
    "$ vehsec uds dtc                       # read faults (service 0x19 sub-function 02)",
    "        Diagnostic Trouble Codes (3)",
@@ -1139,7 +1139,7 @@
  },
  {
   "repo": "zuacaldeira/amcheck",
-  "hook": "Одна правка конфига, и о падении платежей никто не узнает",
+  "hook": "One config edit, and nobody hears that payments are down",
   "demo": [
    "$ amcheck testdata/payments-old.yml testdata/payments-narrowed.yml --explain",
    "",
@@ -1175,7 +1175,7 @@
  },
  {
   "repo": "BarakChamo/boxer",
-  "hook": "Каждому ИИ-агенту своя виртуалка и свой адрес",
+  "hook": "A VM and a URL of its own for every AI agent",
   "demo": [
    "$ boxer ls        # two agent sessions, two worktrees (some columns left out)",
    "NAME         STATE    BRANCH    SERVES",
@@ -1198,7 +1198,7 @@
  },
  {
   "repo": "Dacongan/sextant",
-  "hook": "Комплексные числа и перегретый пар в одном калькуляторе",
+  "hook": "Complex numbers and superheated steam in one calculator",
   "demo": [
    "$ sextant calc \"(3+4j)*(2-1j)\"",
    "10 + 5j  =  11.180 ∠ 26.57°",
@@ -1237,7 +1237,7 @@
  },
  {
   "repo": "Greva151/token-align--diff",
-  "hook": "diff, который видит слова, а не строки",
+  "hook": "A diff that sees words, not lines",
   "demo": [
    "$ ./aligndiff test/test1.cpp test/test2.cpp",
    "~ 3     3      count ---> total",
@@ -1267,7 +1267,7 @@
  },
  {
   "repo": "KostasKgr/bloody-find",
-  "hook": "find, который отказывается удалять",
+  "hook": "A find that refuses to delete",
   "demo": [
    "$ bloody-find . -name '*.go' -type f",
    "./main.go",
@@ -1296,7 +1296,7 @@
  },
  {
   "repo": "M-Kalanithi-14/butler",
-  "hook": "git diff для документа Word",
+  "hook": "git diff for a Word document",
   "demo": [
    "$ butler diff",
    "modified samples.csv (csv)",
@@ -1325,7 +1325,7 @@
  },
  {
   "repo": "RalphKahkedjian/kvlite",
-  "hook": "Redis в миниатюре, написанный с нуля на C++",
+  "hook": "A tiny Redis written from scratch in C++",
   "demo": [
    "$ kvlite set city Beirut",
    "OK",
@@ -1360,7 +1360,7 @@
  },
  {
   "repo": "SaiSkipper/csvsift",
-  "hook": "Почему сумма в таблице не сходится?",
+  "hook": "Why doesn't the spreadsheet total add up?",
   "demo": [
    "$ csvsift stats examples/sales.csv",
    "rows: 10   columns: 5   delimiter: comma",
@@ -1393,7 +1393,7 @@
  },
  {
   "repo": "Samrudh2006/sakshi",
-  "hook": "Какую часть трафика анализатор так и не прочитал?",
+  "hook": "How much of the traffic did the analyzer never read?",
   "demo": [
    "$ sakshi coverage id1-cn_packet-injection.pcap",
    "file        id1-cn_packet-injection.pcap (pcap (microsecond), 72.4 KB)",
@@ -1420,7 +1420,7 @@
  },
  {
   "repo": "alessandracosteant/buildhop",
-  "hook": "Лимит сборок кончился. Поехали к следующему CI",
+  "hook": "Out of build quota. On to the next CI",
   "demo": [
    "$ buildhop build",
    "Job bh-3f9c0a7d21e4: simulator build of 8c1f2ab (main)",
@@ -1439,7 +1439,7 @@
    "codemagic: RUNNING",
    "codemagic: SUCCESS",
    "",
-   "… (вывод сокращён)"
+   "… (output truncated)"
   ],
   "about": "Run iOS builds on the free plans of nine CI services, and hop to the next one when a quota runs out.",
   "lang": "TypeScript",
@@ -1461,7 +1461,7 @@
  },
  {
   "repo": "aryanbonigala/landwaiter",
-  "hook": "Скрипт полез в ~/.ssh. Поймали на приманку",
+  "hook": "A script went for ~/.ssh. It took the bait",
   "demo": [
    "$ landwaiter observe suspicious.sh",
    "SUSPICIOUS  suspicious.sh",
@@ -1488,7 +1488,7 @@
  },
  {
   "repo": "beenchangseo/galpi",
-  "hook": "Кто на самом деле вызывает эту функцию?",
+  "hook": "Who really calls this function?",
   "demo": [
    "$ ~/.local/bin/galpi find Greeter.greet",
    "src/greeter.ts:2-4 method Greeter.greet",
@@ -1532,7 +1532,7 @@
  },
  {
   "repo": "featurecreep-cron/roustabout",
-  "hook": "Сколько дыр в вашем домашнем Docker?",
+  "hook": "How many holes are in your home Docker setup?",
   "demo": [
    "$ roustabout audit",
    "",
@@ -1568,7 +1568,7 @@
  },
  {
   "repo": "kedarvartak/keylog-audit",
-  "hook": "Может ли curl выдать ключи от вашего HTTPS?",
+  "hook": "Could curl leak the keys to your HTTPS traffic?",
   "demo": [
    "$ keylog-audit scan -deps /usr/bin/curl",
    "absent   /usr/bin/curl",
@@ -1589,7 +1589,7 @@
  },
  {
   "repo": "keithadler/frost",
-  "hook": "Имя файла, которое удаляет всё вокруг",
+  "hook": "A file name that deletes everything around it",
   "demo": [
    "$ cat hostile.frost",
    "put \"notes.txt; rm -rf *\" into evil name",
@@ -1620,7 +1620,7 @@
  },
  {
   "repo": "mboss37/nogoldfish",
-  "hook": "Память, которая помнит, что вы передумали",
+  "hook": "A memory that knows you changed your mind",
   "demo": [
    "$ mem save \"Landing page in warm white\" \"Dark blue made the photos look dull.\" \\",
    "    --kind decision --words \"homepage, colour, theme\"",
@@ -1664,7 +1664,7 @@
  },
  {
   "repo": "piouPiouM/ouvrir",
-  "hook": "Чем на самом деле откроется этот файл?",
+  "hook": "What will this file actually open with?",
   "demo": [
    "$ ouvrir info app nvim",
    "nvim: nvim",
@@ -1694,7 +1694,7 @@
  },
  {
   "repo": "rithvikpkx/Luhnatic",
-  "hook": "Настоящий ли это номер карты?",
+  "hook": "Is this a valid card number?",
   "demo": [
    "$ ./luhnatic validate 79927398713",
    "VALID LUHN NUM: 79927398713",
@@ -1722,7 +1722,7 @@
  },
  {
   "repo": "sebastian-struecker/reeve",
-  "hook": "Агент говорит «готово». А если проверить?",
+  "hook": "The agent says \"done\". What if you check?",
   "demo": [
    "$ reeve done",
    "ok      rebase on main            0.1s",
@@ -1757,7 +1757,7 @@
  },
  {
   "repo": "sohan-bhat/oopsy",
-  "hook": "rm -rf, после которого можно передумать",
+  "hook": "An rm -rf you can change your mind about",
   "demo": [
    "$ rm -rf src",
    "oops: saved snapshot 12 (214 items, 3.1 MB). Run oops to undo.",
@@ -1795,7 +1795,7 @@
  },
  {
   "repo": "swapnesia/flagcheck",
-  "hook": "--biuld: опечатка, которую ловят до запуска",
+  "hook": "--biuld: a typo caught before you run it",
   "demo": [
    "$ flagcheck 'docker compose up --biuld -d'",
    "warning: docker compose up (2 checked)",
@@ -1822,7 +1822,7 @@
  },
  {
   "repo": "xuange-hu/civet",
-  "hook": "Чужой pull request может украсть ваши секреты",
+  "hook": "A stranger's pull request can steal your secrets",
   "demo": [
    "$ civet explain CIV201",
    "",
@@ -1870,7 +1870,7 @@
  },
  {
   "repo": "xuange-hu/secretsweep",
-  "hook": "Какие пароли вы уже закоммитили?",
+  "hook": "Which passwords have you already committed?",
   "demo": [
    "$ secretsweep scan .",
    "src/config.py",
@@ -1901,7 +1901,7 @@
  },
  {
   "repo": "elfenomenokim/termux-boot-adb-tcp",
-  "hook": "Телефон перезагрузился, а adb всё ещё на месте",
+  "hook": "The phone rebooted, and adb is still there",
   "demo": [
    "$ termux-adb doctor --device 192.168.0.10:5555",
    "termux-adb 0.2.0 doctor  ·  192.168.0.10:5555",
@@ -1940,7 +1940,7 @@
  },
  {
   "repo": "omarelshamy25x/shamy-jadwal",
-  "hook": "Почему таблицы с арабским текстом всегда едут?",
+  "hook": "Why do tables with Arabic text never line up?",
   "demo": [
    "$ shamy-jadwal --width \"مُحَمَّد\"",
    "4",
@@ -1978,7 +1978,7 @@
  },
  {
   "repo": "111citex/ruv",
-  "hook": "Сборка на Rust за 8 миллисекунд?",
+  "hook": "A Rust build in 8 milliseconds?",
   "demo": [
    "$ ruv run",
    "● Finished 0 built, 234 reused 8ms"
@@ -2013,7 +2013,7 @@
  },
  {
   "repo": "AkashPriyadarshii/ziggygrep",
-  "hook": "grep на чистом Zig",
+  "hook": "grep in pure Zig",
   "demo": [
    "$ ziggygrep HashMap src/",
    "src/Args.zig:104:    var a = try testArgs(std.testing.allocator, \"ziggygrep HashMap src/\");",
@@ -2049,7 +2049,7 @@
  },
  {
   "repo": "AyushCoder9/curvefew",
-  "hook": "Кого отрежет, если выключить старый TLS?",
+  "hook": "Who gets locked out when you turn off old TLS?",
   "demo": [
    "$ curvefew rehearse nginx.conf nginx.new.conf",
    "",
@@ -2081,7 +2081,7 @@
  },
  {
   "repo": "Azam-top/howcome",
-  "hook": "Файл есть, а система говорит «no such file»",
+  "hook": "The file is there, but the system says \"no such file\"",
   "demo": [
    "$ howcome ./deploy.sh",
    "howcome: ./deploy.sh: no such file or directory",
@@ -2120,7 +2120,7 @@
  },
  {
   "repo": "Illouminus/apifacts",
-  "hook": "Просите у GitHub 500 записей? Он молча даст 100",
+  "hook": "Ask GitHub for 500 items. It silently gives you 100",
   "demo": [
    "$ uvx apifacts check \"https://api.github.com/users/torvalds/followers?per_page=500\" -X GET",
    "✅ verified:server:prod · A per_page above 100 on GET /users/{username}/followers is silently reduced",
@@ -2148,7 +2148,7 @@
  },
  {
   "repo": "Marioiubas/computemesh",
-  "hook": "Собрать кластер из домашних компьютеров",
+  "hook": "Build a cluster from the computers at home",
   "demo": [
    "$ cmesh status",
    "WORKERS  2   slots 0/10 busy   memory 24.0 GiB",
@@ -2183,7 +2183,7 @@
  },
  {
   "repo": "Neelagiri65/authdrift",
-  "hook": "Вход через Google, который однажды потеряет пользователя",
+  "hook": "A Google login that will lose a user one day",
   "demo": [
    "$ authdrift scan ./",
    "src/auth/google.ts",
@@ -2214,7 +2214,7 @@
  },
  {
   "repo": "Samrudh2006/beaconhunter",
-  "hook": "Ровно раз в минуту сервер кому-то звонит",
+  "hook": "Exactly once a minute, this server calls someone",
   "demo": [
    "$ beaconhunter explain --json-path analysis.json",
    "beacon 70.1: 10.0.0.5 -> 203.0.113.9:443",
@@ -2253,7 +2253,7 @@
  },
  {
   "repo": "Samrudh2006/loghawk",
-  "hook": "Кто подбирает пароль к вашему SSH?",
+  "hook": "Who is guessing your SSH password?",
   "demo": [
    "$ loghawk explain --input samples/openssh-sample.txt",
    "INC-0002 - SSH password guessing from a single source",
@@ -2264,7 +2264,7 @@
    "The strongest alert in it, in full:",
    "SSH password guessing from a single source (LH-AUTH-001) fired on 8 event(s).",
    "Why it scored 62.0: a high rule starts at 70, confidence 0.80 multiplies that to 56.0,",
-   "… (вывод сокращён)"
+   "… (output truncated)"
   ],
   "about": "SOC log triage engine: ATT&CK-mapped detections, scored alerts and incident tickets over real public logs",
   "lang": "Python",
@@ -2286,7 +2286,7 @@
  },
  {
   "repo": "christiankakesa/kitnix",
-  "hook": "Девять кадров из видео одной командой",
+  "hook": "Nine video frames in one command",
   "demo": [
    "$ kx video sheet talk.mp4 --count 9 -o sheet.jpg",
    "ok sheet.jpg: 1279x724, 9 frames (9 evenly spaced) in 3x3, labelled with their time, 125.2 KB",
@@ -2311,7 +2311,7 @@
  },
  {
   "repo": "doxuta/mcpvet",
-  "hook": "Что ответит MCP-сервер на заведомый мусор?",
+  "hook": "What does an MCP server say to obvious garbage?",
   "demo": [
    "$ mcpvet fuzz -timeout 3s -- ./my-mcp-server",
    "mcpvet: testserver v1.0.0 — 3 tools, 30 generated cases",
@@ -2344,7 +2344,7 @@
  },
  {
   "repo": "highercomve/locket",
-  "hook": "Дать агенту пароль от базы, не показывая его",
+  "hook": "Give an agent the database password without showing it",
   "demo": [
    "$ locket run pantahub/stage -- sh -c 'echo \"connecting to ${DATABASE_URL%%:demo*}:…\"'",
    "connecting to postgres://agent:…",
@@ -2365,7 +2365,7 @@
  },
  {
   "repo": "migueljfsc/wtc",
-  "hook": "git log, только для продакшена",
+  "hook": "git log, but for production",
   "demo": [
    "$ wtc log --env prod --since 14h",
    "TIME              ENV   KIND    STATUS     SERVICE   TITLE                                  ACTOR",
@@ -2392,7 +2392,7 @@
  },
  {
   "repo": "spro1/rintel-code",
-  "hook": "Что сломается, если поменять этот метод?",
+  "hook": "What breaks if you change this method?",
   "demo": [
    "$ rintel callers OwnerRepository.findById",
    "OwnerRepository.findById(Integer)                    owner/OwnerRepository.java:60",
@@ -2426,7 +2426,7 @@
  },
  {
   "repo": "verrun-dev/verrun",
-  "hook": "Баг чинит ИИ, но кнопку merge жмёте вы",
+  "hook": "AI fixes the bug, but you press merge",
   "demo": [
    "$ verrun new bug \"add subtracts instead of adding\" --auto --max-calls 7",
    "[MODEL] F001 · refine · turns your description into a specification and proposes the scope",
@@ -2464,7 +2464,7 @@
  },
  {
   "repo": "zhaizhoux/gitckpt",
-  "hook": "Точка сохранения перед тем, как пустить агента в код",
+  "hook": "A save point before you let an agent into the code",
   "demo": [
    "$ gitckpt save -m \"before agent refactor\"",
    "Saved ck-0001 (main, 0 changed file(s)) — before agent refactor",
@@ -2502,7 +2502,7 @@
  },
  {
   "repo": "Jarvvski/momo",
-  "hook": "Changelog, который пишется сам",
+  "hook": "A changelog that writes itself",
   "demo": [
    "$ momo add \"Add a shiny thing\"        # 1. record a change",
    "$ momo fix \"Fix a nasty bug\"",
@@ -2544,7 +2544,7 @@
  },
  {
   "repo": "alexb-joat/trioditis",
-  "hook": "Локальная модель или облако? Решит роутер",
+  "hook": "Local model or cloud? Let the router decide",
   "demo": [
    "$ trioditis explain \"Why does my python function raise KeyError?\"",
    "{",
@@ -2579,7 +2579,7 @@
  },
  {
   "repo": "antonyjose681/lexical-analyzer-c",
-  "hook": "Как компилятор видит вашу программу на C?",
+  "hook": "How does a compiler see your C program?",
   "demo": [
    "$ ./build/lexer --summary examples/tables.c",
    "",
@@ -2593,7 +2593,7 @@
    "| 6:9      | Delimiter       | (                                       |",
    "| 6:10     | Delimiter       | )                                       |",
    "| 7:1      | Delimiter       | {                                       |",
-   "… (вывод сокращён)"
+   "… (output truncated)"
   ],
   "about": "Modular C11 lexical analyzer for a subset of C with literal validation, array recognition, bracket matching, JSON output, and CI",
   "lang": "C",
@@ -2614,7 +2614,7 @@
  },
  {
   "repo": "marco-introini/cbomscan",
-  "hook": "Сколько ваших ключей сломает квантовый компьютер?",
+  "hook": "How many of your keys will a quantum computer break?",
   "demo": [
    "$ cbomscan scan ./config -o cbom.json",
    "Files scanned         94",
@@ -2633,7 +2633,7 @@
    "  RSA-4096            16",
    "  ML-DSA-44           6",
    "  ...",
-   "… (вывод сокращён)"
+   "… (output truncated)"
   ],
   "about": "Build a CycloneDX 1.6 CBOM (Cryptographic Bill of Materials) of certificates, keys and keystores",
   "lang": "Go",
@@ -2652,7 +2652,7 @@
  },
  {
   "repo": "Allan-Nava/nomad2k8s",
-  "hook": "Переехать с Nomad на Kubernetes и узнать, что потерялось",
+  "hook": "Move from Nomad to Kubernetes and see what got lost",
   "demo": [
    "$ nomad job run -output web.nomad.hcl > web.json",
    "$ nomad2k8s web.json > web.yaml",
@@ -2681,7 +2681,7 @@
  },
  {
   "repo": "CrawlCove/hreflang-checker",
-  "hook": "Почему en-UK это ошибка?",
+  "hook": "Why is en-UK a mistake?",
   "demo": [
    "$ hreflang-checker https://www.example.com/en-gb/",
    "https://www.example.com/en-gb/",
@@ -2728,7 +2728,7 @@
  },
  {
   "repo": "CrawlCove/robots-txt-tester",
-  "hook": "Одна строка, из-за которой сайта нет в Google",
+  "hook": "The one line that keeps your site out of Google",
   "demo": [
    "$ robots-txt-tester https://www.example.com -u / -u /pricing --expect-allowed",
    "https://www.example.com/robots.txt",
@@ -2776,7 +2776,7 @@
  },
  {
   "repo": "KitsuneKode/kirx",
-  "hook": "Чем сейчас занят каждый ваш агент?",
+  "hook": "What is each of your agents doing right now?",
   "demo": [
    "$ kirx explain",
    "kitty 4062",
@@ -2807,7 +2807,7 @@
  },
  {
   "repo": "lucasdaddiego/lp10",
-  "hook": "Плеер с обложкой и очередью прямо в терминале",
+  "hook": "A player with cover art and a queue, right in the terminal",
   "demo": [
    "$ lp10",
    "  LP10 · Living  ● 21:10                                             1 playing  2 search  3 sound  4 system",
@@ -2856,7 +2856,7 @@
  },
  {
   "repo": "scottbrown/cfnex",
-  "hook": "Достать одно значение из AWS и не открывать консоль",
+  "hook": "Get one value out of AWS without opening the console",
   "demo": [
    "$ cfnex \"dev:route53:domain-name\"",
    "example.com"
@@ -2876,7 +2876,7 @@
  },
  {
   "repo": "RakTikoo/fitslog",
-  "hook": "Семь снимков с телескопа, у пяти проблемы",
+  "hook": "Seven telescope images, five with problems",
   "demo": [
    "$ fitslog scan demo_data --out nightlog.csv --audit audit.csv",
    "Files scanned: 7",
@@ -2895,7 +2895,7 @@
    "  night1/flat_r.fits: no_wcs",
    "  raw/bias_001.fits: no_wcs",
    "  raw/broken.fits: unreadable",
-   "… (вывод сокращён)"
+   "… (output truncated)"
   ],
   "about": "Turn a folder tree of telescope FITS files into one night-log CSV: header keywords normalised across instruments (EXPTIME/EXPOSURE, OBJECT/TARGET), plus an audit flagging corrupt files, missing fields, duplicate keywords and missing WCS. Headers only; runs offline.",
   "lang": "Python",
@@ -2916,7 +2916,7 @@
  },
  {
   "repo": "Auriti-Labs/geo-optimizer-skill",
-  "hook": "Заметит ли ваш сайт ChatGPT?",
+  "hook": "Will ChatGPT notice your website?",
   "demo": [
    "$ uvx --from geo-optimizer-skill geo audit --url https://yoursite.com",
    "[███████░░░░░░░░░░░░░] 36/100",
@@ -2963,7 +2963,7 @@
  },
  {
   "repo": "brandonyoungdev/tldx",
-  "hook": "Свободно ли имя для вашего стартапа?",
+  "hook": "Is your startup's name still available?",
   "demo": [
    "$ tldx mystartup --tld-preset myteam",
    "  ❌ mystartup.com is not available",
@@ -2984,7 +2984,7 @@
  },
  {
   "repo": "sgreben/jp",
-  "hook": "График из JSON прямо в терминале",
+  "hook": "A chart from JSON, right in the terminal",
   "demo": [
    "$ < examples/tcp-time.json jp -x ..Label -y ..Count -type bar",
    "",
@@ -3017,7 +3017,7 @@
  },
  {
   "repo": "jmaupetit/Watson",
-  "hook": "На что ушёл ваш вторник?",
+  "hook": "Where did your Tuesday go?",
   "demo": [
    "$ watson log",
    "Tuesday 26 January 2016 (8m 32s)",
@@ -3037,7 +3037,7 @@
  },
  {
   "repo": "kellyjonbrazil/jc",
-  "hook": "Любую команду в JSON",
+  "hook": "Any command's output as JSON",
   "demo": [
    "$ dig example.com | jc --dig | jq -r '.[].answer[].data'",
    "93.184.216.34",
@@ -3070,7 +3070,7 @@
  },
  {
   "repo": "noborus/trdsql",
-  "hook": "SQL-запрос к JSON из echo",
+  "hook": "An SQL query over JSON from echo",
   "demo": [
    "$ echo '[1,null,\"\"]' | trdsql -inull \"\" -ojson -ijson \"SELECT * FROM -\"",
    "[",
@@ -3109,7 +3109,7 @@
  },
  {
   "repo": "simonw/sqlite-utils",
-  "hook": "SQL по CSV без базы данных",
+  "hook": "SQL over CSV without a database",
   "demo": [
    "$ sqlite-utils memory dogs.csv \"select * from t\"",
    "[{\"id\": 1, \"age\": 4, \"name\": \"Cleo\"},",
@@ -3147,7 +3147,7 @@
  },
  {
   "repo": "wgzhao/hdfs",
-  "hook": "2,2 секунды против 15 миллисекунд",
+  "hook": "2.2 seconds against 15 milliseconds",
   "demo": [
    "$ time hadoop fs -ls / > /dev/null",
    "",
@@ -3186,7 +3186,7 @@
  },
  {
   "repo": "JohannesKaufmann/html-to-markdown",
-  "hook": "HTML на входе, Markdown на выходе",
+  "hook": "HTML in, Markdown out",
   "demo": [
    "$ echo \"<strong>important</strong>\" | html2markdown",
    "",
@@ -3209,7 +3209,7 @@
  },
  {
   "repo": "cli/cli",
-  "hook": "Точно ли этот файл собрали авторы проекта?",
+  "hook": "Did the project's authors really build this file?",
   "demo": [
    "$ gh at verify -R cli/cli gh_2.62.0_macOS_arm64.zip",
    "Loaded digest sha256:fdb77f31b8a6dd23c3fd858758d692a45f7fc76383e37d475bdcae038df92afc for file://gh_2.62.0_macOS_arm64.zip",
@@ -3234,7 +3234,7 @@
  },
  {
   "repo": "ryanmjacobs/c",
-  "hook": "Запустить программу на C как скрипт",
+  "hook": "Run a C program like a script",
   "demo": [
    "$ c hello.c",
    "Hello World!"
@@ -3257,7 +3257,7 @@
  },
  {
   "repo": "version-fox/vfox",
-  "hook": "Сменить версию Node.js одной строкой",
+  "hook": "Switch Node.js versions in one line",
   "demo": [
    "$ vfox use nodejs@21.5.0",
    "$ node -v",

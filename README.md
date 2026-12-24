@@ -1,44 +1,80 @@
 # Tadash
 
-Та-да + sh. Лента коротких терминальных демонстраций open source проектов. Сначала вопрос,
-потом команда с выводом и только в конце название проекта. Звёзды не показываются
-и на порядок карточек не влияют.
+**Ta-da + sh.** A feed of short terminal demos of open source projects.
+First a question, then a command typing itself out with its output, and only
+then the name of the project.
 
-```sh
-cargo run --release
+```text
+  ▶ tadash   Feed   Saved 0                                         1/10
+
+  Who took port 3000?
+
+  ╭────────────────────────────────────────────────────────────────────╮
+  │ $ sonar list --tree                                                │
+  │ my-app  (3 ports, running)                        ~/code/my-app    │
+  │ ├─ 5432  db          postgres:17                  http://localh…   │
+  │ ├─ 5173  frontend    vite (v5.4)                  http://localh…   │
+  │ └─ 8000  api         uvicorn app:app              http://localh…   │
+  │ ungrouped (1 port)                                                 │
+  │ └─ 3000  next-server (v16.1.6)                    http://localh…   │
+  ╰────────────────────────────────────────────────────────────────────╯
+
+  raskrebs/sonar  ·  Go  ·  MIT
 ```
 
-## Команды
+Good small projects are hard to notice on GitHub. Tadash never shows stars and
+does not rank by them. At least two of every five cards are about little-known
+projects while there are any left to show.
 
-| Команда | Что делает |
+## Install
+
+You need Rust 1.89.0 or newer.
+
+```sh
+cargo install --git https://github.com/saromanov/tadash
+tadash
+```
+
+## Commands
+
+| Command | What it does |
 |---|---|
-| `tadash` | выпуск дня из 10 карточек |
-| `tadash --lang rust` | только проекты на одном языке |
-| `tadash collect --lang Go --limit 100` | найти проекты с 0 звёзд и сделать кандидатов |
-| `tadash collect --lang Go --known` | то же для известных проектов (от 1000 звёзд) |
-| `tadash add владелец/проект` | кандидаты из конкретного репозитория |
-| `tadash review` | отбор: `y` в ленту, `n` отклонить, `e` переписать фразу |
-| `tadash saved` | сохранённое списком |
-| `tadash stats` | интересы и размер каталога |
+| `tadash` | today's pack of 10 cards |
+| `tadash --lang rust` | only projects in one language |
+| `tadash collect --lang Go --limit 100` | find projects with no stars and make candidate cards |
+| `tadash collect --lang Go --known` | the same for well-known projects (1000+ stars) |
+| `tadash add owner/project` | make candidate cards from one repository |
+| `tadash review` | `y` accept, `n` reject, `e` rewrite the hook |
+| `tadash saved` | list saved projects |
+| `tadash stats` | your interests and the catalog size |
 
-Клавиши в ленте: `↓`/`j` дальше, `↑`/`k` назад, пробел пауза, `r` повтор, `s` сохранить,
-`x` не моё, `o` GitHub, `Tab` сохранённое, `?` справка, `q` выход. Русская раскладка работает.
+Keys in the feed: `↓`/`j` next, `↑`/`k` back, `space` pause, `r` replay, `s` save,
+`x` not for me, `o` open on GitHub, `Tab` saved, `?` help, `q` quit.
 
-## Как устроено
+## How it works
 
-- `readme.rs` ищет в README команду вместе с выводом и оценивает её от 0 до 100.
-  Установка, справка и вывод чужих программ отбрасываются. LLM не используется.
-- `feed.rs` собирает выпуск: не меньше 2 из 5 карточек о малоизвестных проектах,
-  каждая пятая без учёта интересов, не больше двух карточек на одном языке подряд, если есть выбор.
-- `ui.rs` проигрывает демонстрацию и учитывает реакции: сохранение, открытие,
-  повтор, досмотр, пропуск, «не моё».
-- `store.rs` хранит всё локально в `$XDG_DATA_HOME/tadash` (обычно `~/.local/share/tadash`).
+- `readme.rs` looks in a README for a command together with its output and scores it
+  from 0 to 100. Setup steps, help screens and output of other tools are skipped.
+  No LLM and no API keys.
+- `feed.rs` builds the pack. It learns from what you save, open, replay, finish,
+  skip and hide. Every fifth card ignores your interests.
+- `ui.rs` plays the demo, `store.rs` keeps everything on your machine in
+  `$XDG_DATA_HOME/tadash` (usually `~/.local/share/tadash`). There is no telemetry.
 
-Чужой код не запускается, управляющие символы из README вырезаются.
-GitHub без токена разрешает 10 поисков в минуту. Больше даёт переменная `GITHUB_TOKEN`.
+Tadash never runs code from the projects it shows and strips control characters
+from README text. Only `collect` and `add` use the network. Set `GITHUB_TOKEN` if you hit
+the GitHub rate limit.
 
-## Стартовый каталог
+## The built-in catalog
 
-`assets/cards.json`: 100 проектов, у 80 было 0 звёзд при сборе 25 декабря 2026 года.
-Демонстрации взяты из README проектов, часть сокращена. Сами инструменты не запускались,
-поэтому за точность вывода отвечают их авторы. Первые фразы написаны вручную.
+`assets/cards.json` has 100 projects; 80 of them had no stars when collected on
+25 December 2026. Demos are quoted from the projects' READMEs, some are shortened,
+and they belong to their authors under the license named on each card (MIT or
+Apache-2.0). The tools were not run, so the output is as their authors
+documented it. The hooks were written with Claude.
+
+Is your project here and you want it changed or removed? Please open an issue.
+
+## License
+
+[MIT](LICENSE)
