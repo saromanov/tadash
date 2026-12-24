@@ -53,9 +53,18 @@ fn blocks(md: &str) -> Vec<Block> {
     out
 }
 
-/// Turns "❯ cmd" and "$ cmd" into "$ cmd".
-fn normalize(line: &str) -> String {
+/// Splits a block into lines and turns "❯ cmd" and "$ cmd" into "$ cmd".
+/// When some prompt starts at the left edge, an indented one is part of the output.
+fn normalized(text: &str) -> Vec<String> {
+    let flush = text.lines().any(|l| l.starts_with("$ ") || l.starts_with("❯ "));
+    text.lines().map(|l| normalize(l, flush)).collect()
+}
+
+fn normalize(line: &str, flush: bool) -> String {
     let l = clean(line.trim_end());
+    if flush && l.starts_with(' ') {
+        return l;
+    }
     let t = l.trim_start();
     match t.strip_prefix("$ ").or_else(|| t.strip_prefix("❯ ")) {
         Some(cmd) => format!("$ {}", cmd.trim_start()),
@@ -94,7 +103,7 @@ fn own_names(repo: &str, blocks: &[Block]) -> Vec<String> {
     }
     let mut freq: HashMap<String, usize> = HashMap::new();
     for b in blocks {
-        for l in b.text.lines().map(normalize) {
+        for l in normalized(&b.text) {
             if is_cmd(&l) || is_shell(&b.lang) {
                 let p = program(&l).to_lowercase();
                 let word = p.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c));
@@ -129,7 +138,7 @@ pub fn demos(md: &str, repo: &str, description: &str) -> Vec<Demo> {
     let names = own_names(repo, &bl);
     let mut out: Vec<Demo> = Vec::new();
     for (i, b) in bl.iter().enumerate() {
-        let mut lines: Vec<String> = b.text.lines().map(normalize).collect();
+        let mut lines: Vec<String> = normalized(&b.text);
         if !lines.iter().any(|l| is_cmd(l)) {
             // The command is in one block, its output in the next one, introduced by "Output:".
             let single = is_shell(&b.lang) && lines.len() == 1 && !lines[0].starts_with('#');
@@ -140,7 +149,7 @@ pub fn demos(md: &str, repo: &str, description: &str) -> Vec<Demo> {
             });
             let (true, Some(next)) = (single, next) else { continue };
             lines[0] = format!("$ {}", lines[0].trim_start());
-            lines.extend(next.text.lines().map(normalize));
+            lines.extend(normalized(&next.text));
         }
         // Cut everything before the first command: window titles, comments.
         let start = lines.iter().position(|l| is_cmd(l)).unwrap_or(0);
@@ -269,6 +278,15 @@ mod tests {
     fn finds_short_binary_name() {
         let md = "```sh\nfb a\nfb b\n```\n```\n$ fb undo\nUndid 1\n```";
         assert_eq!(demos(md, "me/foldback", "d").len(), 1);
+    }
+
+    #[test]
+    fn indented_prompt_in_output_is_not_a_command() {
+        let md = "```\n$ oops\nSnapshot 12\n  $ rm -rf src\n```";
+        assert_eq!(demos(md, "me/oops", "d")[0].lines[2], "  $ rm -rf src");
+        // A block that is indented as a whole still works.
+        let md = "```\n  $ oops\n  done\n```";
+        assert_eq!(demos(md, "me/oops", "d")[0].lines[0], "$ oops");
     }
 
     #[test]

@@ -393,8 +393,9 @@ impl App {
         }
         f.render_widget(Line::from(left), pad(area));
         if feed && self.current().is_some() {
-            let n = Line::from(format!("{}/{}", self.pack.pos + 1, self.pack.ids.len())).dark_gray();
-            f.render_widget(n.right_aligned(), pad(area));
+            // Style the span, not the line: a line style would repaint the whole header.
+            let n = Span::from(format!("{}/{}", self.pack.pos + 1, self.pack.ids.len())).dark_gray();
+            f.render_widget(Line::from(n).right_aligned(), pad(area));
         }
     }
 
@@ -672,6 +673,13 @@ mod tests {
         a.tick(20.0);
         let s = screen(&a, 80, 24);
         assert!(s.contains(&repo) && s.contains("finished"), "{s}");
+    }
+
+    #[test]
+    fn counter_does_not_repaint_the_header() {
+        let mut t = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        t.draw(|f| app(3).draw(f)).unwrap();
+        assert_eq!(t.backend().buffer()[(2, 0)].fg, ACCENT);
     }
 
     #[test]

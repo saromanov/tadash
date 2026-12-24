@@ -1764,7 +1764,7 @@
    "",
    "$ oops",
    "Snapshot 12  just now  from zsh",
-   "$ rm -rf src",
+   "  $ rm -rf src",
    "  in ~/code/app",
    "",
    "This will bring back:",
