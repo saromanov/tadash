@@ -503,8 +503,14 @@ fn draw_help(f: &mut Frame, area: Rect) {
 
 fn open_url(url: &str) -> std::io::Result<()> {
     use std::process::{Command, Stdio};
-    let bin = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    let mut child = Command::new(bin).arg(url)
+    let (bin, args): (_, &[&str]) = if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else if cfg!(windows) {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
+    } else {
+        ("xdg-open", &[])
+    };
+    let mut child = Command::new(bin).args(args).arg(url)
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
     std::thread::spawn(move || child.wait());
     Ok(())
