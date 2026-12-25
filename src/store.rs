@@ -7,9 +7,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const BUILTIN: &str = include_str!("../assets/cards.json");
 
+const FRESH: &str = "fresh.json";
+const MAX_FRESH: usize = 500;
+
 #[derive(Default, Serialize, Deserialize, Clone, Debug)]
 pub struct Pack {
-    pub day: u64,
     pub ids: Vec<String>,
     pub pos: usize,
 }
@@ -20,7 +22,7 @@ pub struct State {
     /// In the order they were saved.
     pub saved: Vec<String>,
     pub hidden: BTreeSet<String>,
-    /// Card id → day it was last shown.
+    /// Card id → when it was last shown. Bigger is later; old files hold days here.
     pub seen: BTreeMap<String, u64>,
     /// Language or topic → interest weight.
     pub interests: BTreeMap<String, f32>,
@@ -37,6 +39,12 @@ impl State {
         }
     }
 
+    /// Remembers the order of showings even when several happen within a second.
+    pub fn mark_seen(&mut self, id: &str) {
+        let last = self.seen.values().max().map_or(0, |t| t + 1);
+        self.seen.insert(id.to_string(), now().max(last));
+    }
+
     pub fn toggle_saved(&mut self, card: &Card) -> bool {
         let id = card.id();
         if let Some(i) = self.saved.iter().position(|s| *s == id) {
@@ -51,8 +59,8 @@ impl State {
     }
 }
 
-pub fn today() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86400)
+pub fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 pub struct Store {
@@ -102,12 +110,27 @@ impl Store {
         self.save("queue.json", &q)
     }
 
-    /// Built-in cards plus the ones the user accepted.
+    /// Built-in cards plus the ones the user accepted and the ones the feed found.
     pub fn catalog(&self) -> Result<Vec<Card>> {
         let mut cards: Vec<Card> = serde_json::from_str(BUILTIN).context("built-in catalog")?;
         let mut ids: BTreeSet<String> = cards.iter().map(Card::id).collect();
-        cards.extend(self.load::<Vec<Card>>("cards.json")?.into_iter().filter(|c| ids.insert(c.id())));
+        for file in ["cards.json", FRESH] {
+            cards.extend(self.load::<Vec<Card>>(file)?.into_iter().filter(|c| ids.insert(c.id())));
+        }
         Ok(cards)
+    }
+
+    /// Keeps the cards the feed found. Old ones go first, saved ones stay.
+    pub fn add_fresh(&self, new: &[Card], saved: &[String]) -> Result<()> {
+        let mut all: Vec<Card> = self.load(FRESH)?;
+        all.extend_from_slice(new);
+        let mut extra = all.len().saturating_sub(MAX_FRESH);
+        all.retain(|c| {
+            let drop = extra > 0 && !saved.contains(&c.id());
+            extra -= drop as usize;
+            !drop
+        });
+        self.save(FRESH, &all)
     }
 
     pub fn accept(&self, card: Card) -> Result<()> {
@@ -132,8 +155,26 @@ mod tests {
         for c in &cards {
             assert!(valid_repo(&c.repo) && !c.hook.is_empty() && !c.license.is_empty(), "{}", c.repo);
             assert!(is_cmd(&c.demo[0]) && c.demo.iter().any(|l| !is_cmd(l)), "{}", c.repo);
-            assert!(c.demo.iter().all(|l| clean(l) == *l), "{}", c.repo);
+            assert!(c.demo.iter().chain(&c.facts).all(|l| clean(l) == *l), "{}", c.repo);
+            assert!(!c.hook.contains('?'), "{}", c.hook);
+            assert!(c.is_story() || !c.facts.is_empty(), "{}", c.repo);
         }
+    }
+
+    #[test]
+    fn old_fresh_cards_go_first_but_saved_ones_stay() {
+        let dir = std::env::temp_dir().join(format!("tadash-fresh-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let st = Store { dir: dir.clone() };
+        let base: Card = serde_json::from_str::<Vec<Card>>(BUILTIN).unwrap().remove(0);
+        let cards: Vec<Card> = (0..MAX_FRESH + 2)
+            .map(|i| Card { repo: format!("o/p{i}"), ..base.clone() })
+            .collect();
+        st.add_fresh(&cards, &[cards[0].id()]).unwrap();
+        let left: Vec<Card> = st.load(FRESH).unwrap();
+        assert_eq!(left.len(), MAX_FRESH);
+        assert_eq!((left[0].repo.as_str(), left[1].repo.as_str()), ("o/p0", "o/p3"));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

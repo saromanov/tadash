@@ -1,4 +1,5 @@
 mod card;
+mod facts;
 mod feed;
 mod github;
 mod readme;
@@ -20,6 +21,9 @@ struct Cli {
     /// Show only projects in this language
     #[arg(long)]
     lang: Option<String>,
+    /// Never use the network: show only the cards that are already here
+    #[arg(long)]
+    offline: bool,
     #[command(subcommand)]
     cmd: Option<Cmd>,
 }
@@ -59,11 +63,17 @@ fn main() -> Result<()> {
             need_terminal()?;
             let cards = store.catalog()?;
             if let Some(l) = &cli.lang
+                && (l.contains([' ', '"', ':']) || l.is_empty())
+            {
+                bail!("language must be a single word");
+            }
+            if let Some(l) = &cli.lang
+                && cli.offline
                 && !cards.iter().any(|c| c.lang.eq_ignore_ascii_case(l))
             {
                 bail!("no {l} cards in the catalog. Try: tadash collect --lang {l}");
             }
-            ui::run(&store, cards, cli.lang)
+            ui::run(&store, cards, cli.lang, cli.offline)
         }
         Some(Cmd::Collect { lang, topic, limit, known }) => {
             if [&lang, &topic].iter().any(|s| s.contains([' ', '"', ':'])) {
@@ -72,7 +82,7 @@ fn main() -> Result<()> {
             let stars = if known { ">=1000" } else { "0" };
             let q = format!("topic:{topic} language:{lang} stars:{stars} archived:false fork:false");
             let gh = GitHub::new();
-            let repos = gh.search(&q, limit)?;
+            let repos = gh.search(&q, limit, 1)?;
             println!("Projects found: {}. Reading READMEs…", repos.len());
             let (cards, errors) = gh.cards_for(&repos, 1);
             if errors > 0 {

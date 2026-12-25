@@ -1,9 +1,9 @@
-//! Builds a pack of cards. Stars play no part in the ranking.
+//! Picks the next cards. Stars play no part in the ranking.
 use crate::card::{Card, hash};
 use crate::store::State;
 
 /// At least two of every five cards are about little-known projects,
-/// and every fifth is picked regardless of interests.
+/// every fifth is picked regardless of interests, and every fourth is a story.
 pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>) -> Vec<String> {
     let mut pool: Vec<(&Card, String)> = cards
         .iter()
@@ -22,11 +22,13 @@ pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>)
         let small = out.iter().filter(|(c, _)| !c.known).count();
         let need_small = small * 5 < (k + 1) * 2;
         let explore = k % 5 == 4;
+        let story = k % 4 == 2;
         let rank = |c: &Card, id: &str| {
             let mut s = 0.0;
             if need_small && !c.known {
                 s += 100.0;
             }
+            s += if c.is_story() == story { 0.0 } else { -50.0 };
             let last: Vec<&Card> = out.iter().rev().take(2).map(|(c, _)| *c).collect();
             if lang.is_none() && last.len() == 2 && last.iter().all(|l| l.lang == c.lang) {
                 s -= 20.0;
@@ -64,7 +66,7 @@ mod tests {
         Card {
             repo: format!("o{i}/p{i}"), hook: "h".into(), demo: vec![format!("$ p{i}"), "x".into()],
             about: String::new(), lang: lang.into(), topics: vec![], license: String::new(),
-            known, quality: 50,
+            known, quality: 50, facts: vec![], fresh: false,
         }
     }
     fn deck() -> Vec<Card> {
@@ -79,6 +81,20 @@ mod tests {
             assert_eq!(p.len(), 10);
             let small = cards.iter().filter(|c| !c.known && p.contains(&c.id())).count();
             assert!(small >= 4, "seed {seed}: {small}");
+        }
+    }
+
+    #[test]
+    fn every_fourth_card_is_a_story() {
+        let mut cards: Vec<Card> = (0..40).map(|i| card(i, ["Go", "Rust", "C"][i % 3], i % 2 == 0)).collect();
+        for c in cards.iter_mut().skip(20) {
+            c.topics = vec!["story".into()];
+        }
+        for seed in 0..50 {
+            for (k, id) in pick(&cards, &State::default(), 10, seed, None).iter().enumerate() {
+                let c = cards.iter().find(|c| c.id() == *id).unwrap();
+                assert_eq!(c.is_story(), k % 4 == 2, "seed {seed}, card {k}");
+            }
         }
     }
 

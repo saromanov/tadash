@@ -1,6 +1,7 @@
 use crate::card::{Card, hash, is_cmd};
 use crate::feed;
-use crate::store::{Pack, State, Store, today};
+use crate::github::GitHub;
+use crate::store::{Pack, State, Store, now};
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -8,11 +9,19 @@ use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 use unicode_width::UnicodeWidthChar;
 
-pub const PACK: usize = 10;
+/// How many cards are picked ahead.
+const AHEAD: usize = 10;
+/// How far back the feed can be scrolled.
+const HISTORY: usize = 200;
+/// With fewer unseen cards than this the feed looks for new projects.
+const LOW: usize = 25;
+const RETRY: Duration = Duration::from_secs(60);
+const LANGS: [&str; 8] = ["Rust", "Go", "Python", "TypeScript", "C", "Shell", "JavaScript", "Zig"];
 const ACCENT: Color = Color::Cyan;
 
 // ---------- playback ----------
@@ -168,6 +177,7 @@ pub struct App {
     paused: bool,
     help: bool,
     note: String,
+    loading: bool,
     counted: Counted,
     quit: bool,
 }
@@ -178,25 +188,57 @@ impl App {
         let mut app = Self {
             cards, list, pack: Pack::default(), state, lang,
             screen: Screen::Feed, sel: 0, t: 0.0, paused: false, help: false,
-            note: String::new(), counted: Counted::default(), quit: false,
+            note: String::new(), loading: false, counted: Counted::default(), quit: false,
         };
-        let p = &app.state.pack;
-        let usable = p.day == today() && !p.ids.is_empty() && p.ids.iter().all(|i| app.cards.contains_key(i));
-        if app.lang.is_none() && usable {
-            app.pack = p.clone();
-            app.start();
-        } else {
-            app.new_pack();
+        if app.lang.is_none() {
+            app.pack = app.state.pack.clone();
+            // Cards may have disappeared since the last run.
+            let old = std::mem::take(&mut app.pack.ids);
+            let known = |i: &String| app.cards.contains_key(i);
+            app.pack.pos = old.iter().take(app.pack.pos).filter(|i| known(i)).count();
+            app.pack.ids = old.into_iter().filter(|i| known(i)).collect();
         }
+        app.start();
         app
     }
 
-    fn new_pack(&mut self) {
-        let day = today();
-        let seed = hash(&format!("{day}/{}", self.state.seen.len()));
-        let ids = feed::pick(&self.list, &self.state, PACK, seed, self.lang.as_deref());
-        self.pack = Pack { day, ids, pos: 0 };
-        self.start();
+    /// Picks more cards when the current one is the last. The feed never ends:
+    /// when everything has been seen, it starts over from the oldest.
+    fn extend(&mut self) {
+        if self.pack.pos + 1 < self.pack.ids.len() {
+            return;
+        }
+        let seed = hash(&format!("{}/{}", now(), self.state.seen.len()));
+        let mut more = feed::pick(&self.list, &self.state, AHEAD, seed, self.lang.as_deref());
+        if more.len() > 1 && more.first() == self.pack.ids.last() {
+            more.rotate_left(1);
+        }
+        self.pack.ids.append(&mut more);
+        let cut = self.pack.pos.saturating_sub(HISTORY);
+        self.pack.ids.drain(..cut);
+        self.pack.pos -= cut;
+    }
+
+    fn matches(&self, c: &Card) -> bool {
+        self.lang.as_ref().is_none_or(|l| c.lang.eq_ignore_ascii_case(l))
+    }
+
+    fn unseen(&self) -> usize {
+        self.list.iter().filter(|c| self.matches(c)).map(Card::id)
+            .filter(|id| !self.state.seen.contains_key(id) && !self.state.hidden.contains(id)).count()
+    }
+
+    /// Adds cards found while the feed is running.
+    fn add(&mut self, new: Vec<Card>) {
+        let waiting = self.current().is_none();
+        for c in new {
+            if self.cards.insert(c.id(), c.clone()).is_none() {
+                self.list.push(c);
+            }
+        }
+        if waiting && self.screen == Screen::Feed {
+            self.start();
+        }
     }
 
     fn sync(&mut self) {
@@ -210,10 +252,14 @@ impl App {
         self.t = 0.0;
         self.paused = false;
         self.counted = Counted::default();
-        if self.screen == Screen::Feed
-            && let Some(id) = self.pack.ids.get(self.pack.pos)
-        {
-            self.state.seen.insert(id.clone(), today());
+        if self.screen == Screen::Feed {
+            if self.pack.pos >= self.pack.ids.len() {
+                self.extend();
+            }
+            if let Some(id) = self.pack.ids.get(self.pack.pos) {
+                self.state.mark_seen(id);
+            }
+            self.extend();
         }
         self.sync();
     }
@@ -344,9 +390,6 @@ impl App {
                     self.start();
                 }
             }
-            KeyCode::Char('m') if self.screen == Screen::Feed && self.current().is_none() => {
-                self.new_pack()
-            }
             _ => {}
         }
         self.sync();
@@ -363,14 +406,14 @@ impl App {
             match (self.screen, self.current()) {
                 (Screen::Saved, _) => self.draw_saved(f, body),
                 (_, Some(c)) => self.draw_card(f, body, &c),
-                (_, None) => self.draw_end(f, body),
+                (_, None) => self.draw_empty(f, body),
             }
         }
         let keys = match self.screen {
             _ if self.help => "any key  close",
             Screen::Saved => "↑↓ select   Enter watch   s remove   o GitHub   Tab feed   q quit",
             Screen::SavedCard => "↑↓ browse   r replay   s remove   o GitHub   Esc list   q quit",
-            Screen::Feed if self.current().is_none() => "m more   ↑ back   Tab saved   q quit",
+            Screen::Feed if self.current().is_none() => "Tab saved   q quit",
             Screen::Feed => "↓ next   ↑ back   s save   x not for me   o GitHub   Tab saved   ? all keys",
         };
         let line = if self.note.is_empty() {
@@ -392,20 +435,21 @@ impl App {
             left.push(Span::from(format!("   {l} only")).fg(ACCENT));
         }
         f.render_widget(Line::from(left), pad(area));
-        if feed && self.current().is_some() {
-            // Style the span, not the line: a line style would repaint the whole header.
-            let n = Span::from(format!("{}/{}", self.pack.pos + 1, self.pack.ids.len())).dark_gray();
-            f.render_widget(Line::from(n).right_aligned(), pad(area));
-        }
     }
 
     fn draw_card(&self, f: &mut Frame, area: Rect, c: &Card) {
         let area = pad(area);
         let hook_h = wrapped_height(&c.hook, area.width);
-        let demo_h = (c.demo.len() as u16 + 2).min(area.height.saturating_sub(hook_h + 6)).max(3);
-        let [hook, _, demo, bar, _, info] = Layout::vertical([
+        let info = self.info(c);
+        // The demo keeps at least eight lines; the text below gets the rest.
+        let free = area.height.saturating_sub(hook_h + 3);
+        let want = c.demo.len() as u16 + 2;
+        let info_h = info.iter().map(|l| wrapped_height(&l.to_string(), area.width)).sum::<u16>()
+            .min(free.saturating_sub(want.min(10))).max(1);
+        let demo_h = want.min(free.saturating_sub(info_h)).max(3);
+        let [hook, _, demo, bar, _, below] = Layout::vertical([
             Constraint::Length(hook_h), Constraint::Length(1), Constraint::Length(demo_h),
-            Constraint::Length(1), Constraint::Length(1), Constraint::Length(3),
+            Constraint::Length(1), Constraint::Length(1), Constraint::Length(info_h),
         ]).areas(area);
         let star = if self.state.saved.contains(&c.id()) { "♥ " } else { "" };
         let title = Line::from(vec![Span::from(star).red(), Span::from(c.hook.as_str()).bold()]);
@@ -420,21 +464,34 @@ impl App {
             Span::from("─".repeat(w - filled)).dark_gray(),
         ]), bar);
 
-        // The project name is revealed after the demo.
-        let text = if self.done(c) || self.screen == Screen::SavedCard {
-            let mut meta = vec![Span::from(c.repo.clone()).fg(ACCENT).bold()];
-            for m in [&c.lang, &c.license] {
-                if !m.is_empty() {
-                    meta.push(Span::from(format!("  ·  {m}")).dark_gray());
-                }
+        // The link is always there; what the project is about comes after the demo.
+        let shown = if self.done(c) || self.screen == Screen::SavedCard { info.len() } else { 1 };
+        let mut lines: Vec<Line> = info.into_iter().take(shown).collect();
+        if self.paused {
+            lines.push(Line::from("paused, press space to resume").dark_gray());
+        }
+        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), below);
+    }
+
+    /// Link, description and facts, one line each.
+    fn info(&self, c: &Card) -> Vec<Line<'static>> {
+        let mut link = vec![Span::from(c.url()).fg(ACCENT).underlined()];
+        for m in [&c.lang, &c.license] {
+            if !m.is_empty() {
+                link.push(Span::from(format!("  ·  {m}")).dark_gray());
             }
-            Text::from(vec![Line::from(meta), Line::from(c.about.clone())])
-        } else if self.paused {
-            Text::from("paused, press space to resume").dark_gray()
-        } else {
-            Text::from("what is this project?").dark_gray()
-        };
-        f.render_widget(Paragraph::new(text).wrap(Wrap { trim: true }), info);
+        }
+        let mut lines = vec![Line::from(link)];
+        if !c.about.is_empty() {
+            lines.push(Line::from(c.about.clone()));
+        }
+        for fact in &c.facts {
+            lines.push(Line::from(vec![Span::from("◆ ").fg(ACCENT), Span::from(fact.clone())]));
+        }
+        if c.fresh {
+            lines.push(Line::from("Just found on GitHub, not reviewed by anyone").dark_gray());
+        }
+        lines
     }
 
     fn draw_saved(&self, f: &mut Frame, area: Rect) {
@@ -453,32 +510,19 @@ impl App {
             let mark = Span::from(if on { "▌ " } else { "  " }).fg(ACCENT);
             let hook = Span::from(fit(&c.hook, w));
             lines.push(Line::from(vec![mark.clone(), if on { hook.bold() } else { hook }]));
-            lines.push(Line::from(vec![mark, Span::from(fit(&format!("{}  {}", c.repo, c.lang), w)).dark_gray()]));
+            lines.push(Line::from(vec![mark, Span::from(fit(&format!("{}  {}", c.url(), c.lang), w)).dark_gray()]));
             lines.push(Line::default());
         }
         f.render_widget(Text::from(lines), area);
     }
 
-    fn draw_end(&self, f: &mut Frame, area: Rect) {
-        let kept = self.pack.ids.iter().filter(|i| self.state.saved.contains(i)).count();
-        let mut top: Vec<_> = self.state.interests.iter().filter(|(_, w)| **w > 0.9).collect();
-        top.sort_by(|a, b| b.1.total_cmp(a.1));
-        let mut lines = if self.pack.ids.is_empty() {
-            vec![Line::from("No cards").bold(), Line::from("Add some: tadash add owner/project, then tadash review")]
+    fn draw_empty(&self, f: &mut Frame, area: Rect) {
+        let text = if self.loading {
+            "Looking for projects on GitHub…"
         } else {
-            vec![
-                Line::from("That's all for today").bold(),
-                Line::default(),
-                Line::from(format!("Seen {}, saved {kept}", self.pack.ids.len())),
-            ]
+            "No cards to show. Add some: tadash add owner/project, then tadash review"
         };
-        if !top.is_empty() {
-            let names: Vec<&str> = top.iter().take(5).map(|(t, _)| t.as_str()).collect();
-            lines.push(Line::from(format!("You seem to like: {}", names.join(", "))));
-        }
-        lines.push(Line::default());
-        lines.push(Line::from("m: more cards, tuned to your reactions").fg(ACCENT));
-        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), pad(area));
+        f.render_widget(Paragraph::new(text).wrap(Wrap { trim: true }), pad(area));
     }
 }
 
@@ -516,17 +560,59 @@ fn open_url(url: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-pub fn run(store: &Store, cards: Vec<Card>, lang: Option<String>) -> Result<()> {
+/// Looks for new projects in the background while the feed is running.
+struct Finder {
+    rx: Option<Receiver<Result<Vec<Card>>>>,
+    next: Instant,
+    tries: usize,
+}
+
+impl Finder {
+    fn poll(&mut self, app: &mut App, store: &Store) -> Result<()> {
+        if let Some(rx) = &self.rx
+            && let Ok(found) = rx.try_recv()
+        {
+            self.rx = None;
+            app.loading = false;
+            // Without a connection the feed goes on with the cards it has.
+            if let Ok(cards) = found {
+                store.add_fresh(&cards, &app.state.saved)?;
+                app.add(cards);
+            }
+        }
+        if self.rx.is_none() && Instant::now() >= self.next && app.unseen() < LOW {
+            let seed = hash(&format!("{}/{}", now(), self.tries)) as usize;
+            let lang = app.lang.clone().unwrap_or_else(|| LANGS[seed % LANGS.len()].into());
+            // The first pages change all the time, so they rarely repeat.
+            let page = if app.lang.is_some() { self.tries % 10 + 1 } else { seed / 8 % 5 + 1 };
+            let skip: BTreeSet<String> = app.list.iter().map(|c| c.repo.clone())
+                .chain(app.state.rejected.iter().cloned()).collect();
+            let (tx, rx) = channel();
+            std::thread::spawn(move || drop(tx.send(GitHub::new().fresh(&lang, page, &skip))));
+            self.rx = Some(rx);
+            self.next = Instant::now() + RETRY;
+            self.tries += 1;
+            app.loading = true;
+        }
+        Ok(())
+    }
+}
+
+pub fn run(store: &Store, cards: Vec<Card>, lang: Option<String>, offline: bool) -> Result<()> {
     let mut app = App::new(cards, store.state()?, lang);
+    let mut finder = (!offline).then(|| Finder { rx: None, next: Instant::now(), tries: 0 });
     let mut term = ratatui::init();
-    let res = run_loop(&mut term, &mut app, store);
+    let res = run_loop(&mut term, &mut app, store, &mut finder);
     ratatui::restore();
     res.and(store.save_state(&app.state))
 }
 
-fn run_loop(term: &mut DefaultTerminal, app: &mut App, store: &Store) -> Result<()> {
+fn run_loop(term: &mut DefaultTerminal, app: &mut App, store: &Store, finder: &mut Option<Finder>) -> Result<()> {
     let mut last = Instant::now();
     while !app.quit {
+        if let Some(f) = finder {
+            f.poll(app, store)?;
+        }
         term.draw(|f| app.draw(f))?;
         // Nothing to redraw once the animation ends, so wait for a key longer.
         let animating = !app.paused && app.current().is_some_and(|c| !app.done(&c));
@@ -654,6 +740,7 @@ mod tests {
             demo: vec![format!("$ tool{i} run"), "✓ finished".into()],
             about: "About".into(), lang: "Rust".into(), topics: vec!["tui".into()],
             license: "MIT".into(), known: false, quality: 70,
+            facts: vec!["Made on a Sunday".into()], fresh: false,
         }
     }
     fn app(n: usize) -> App {
@@ -671,18 +758,18 @@ mod tests {
     }
 
     #[test]
-    fn name_is_revealed_after_demo() {
+    fn link_is_always_shown_and_facts_after_the_demo() {
         let mut a = app(3);
-        let repo = a.current().unwrap().repo;
+        let url = a.current().unwrap().url();
         let s = screen(&a, 80, 24);
-        assert!(!s.contains(&repo) && !s.contains("finished"), "{s}");
+        assert!(s.contains(&url) && !s.contains("Sunday") && !s.contains("finished"), "{s}");
         a.tick(20.0);
         let s = screen(&a, 80, 24);
-        assert!(s.contains(&repo) && s.contains("finished"), "{s}");
+        assert!(s.contains(&url) && s.contains("Sunday") && s.contains("finished"), "{s}");
     }
 
     #[test]
-    fn counter_does_not_repaint_the_header() {
+    fn header_is_colored() {
         let mut t = Terminal::new(TestBackend::new(80, 24)).unwrap();
         t.draw(|f| app(3).draw(f)).unwrap();
         assert_eq!(t.backend().buffer()[(2, 0)].fg, ACCENT);
@@ -700,16 +787,33 @@ mod tests {
     }
 
     #[test]
-    fn hide_end_and_more() {
+    fn feed_never_ends() {
         let mut a = app(12);
         let hidden = a.current().unwrap().id();
         press(&mut a, "x");
-        press(&mut a, "jjjjjjjjj");
-        assert!(a.current().is_none());
-        assert!(screen(&a, 80, 24).contains("That's all for today"));
-        press(&mut a, "m");
-        assert!(a.current().is_some());
-        assert!(!a.pack.ids.contains(&hidden));
+        let (mut shown, mut before) = (BTreeSet::new(), hidden.clone());
+        for i in 0..500 {
+            let id = a.current().unwrap().id();
+            assert!(id != hidden && id != before, "step {i}");
+            if i < 11 {
+                assert!(shown.insert(id.clone()), "repeated too early: step {i}");
+            }
+            before = id;
+            press(&mut a, "j");
+        }
+        assert_eq!(shown.len(), 11);
+        assert!(a.pack.ids.len() <= HISTORY + 2 * AHEAD);
+        press(&mut a, "k");
+        assert_eq!(a.current().unwrap().id(), before);
+    }
+
+    #[test]
+    fn new_cards_join_a_running_feed() {
+        let mut a = App::new(vec![], State::default(), None);
+        a.loading = true;
+        assert!(screen(&a, 80, 24).contains("Looking for projects"));
+        a.add(vec![card(1), card(1), card(2)]);
+        assert_eq!((a.list.len(), a.current().is_some()), (2, true));
     }
 
     #[test]
@@ -719,6 +823,9 @@ mod tests {
         let id = a.current().unwrap().id();
         let b = App::new(a.list.clone(), a.state, None);
         assert_eq!(b.current().unwrap().id(), id);
+        // A card that is gone does not break the feed.
+        let left = b.list.iter().filter(|c| c.id() != id).cloned().collect();
+        assert_ne!(App::new(left, b.state, None).current().unwrap().id(), id);
     }
 
     #[test]

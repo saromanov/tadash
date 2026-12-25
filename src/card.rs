@@ -20,6 +20,12 @@ pub struct Card {
     /// Demo score, 0–100.
     #[serde(default)]
     pub quality: u8,
+    /// Facts about the repository, its commits and contributors.
+    #[serde(default)]
+    pub facts: Vec<String>,
+    /// Found by the feed itself; nobody has reviewed this card.
+    #[serde(default)]
+    pub fresh: bool,
 }
 
 impl Card {
@@ -30,6 +36,11 @@ impl Card {
 
     pub fn url(&self) -> String {
         format!("https://github.com/{}", self.repo)
+    }
+
+    /// A story card shows the history of a project instead of what it does.
+    pub fn is_story(&self) -> bool {
+        self.topics.iter().any(|t| t == "story")
     }
 
     /// Tags that interests are built from.
@@ -70,6 +81,32 @@ pub fn clean(s: &str) -> String {
         .collect()
 }
 
+/// The first sentence that is not a question, without the final dot.
+pub fn statement(s: &str) -> Option<String> {
+    s.split_inclusive(['.', '!', '?'])
+        .fold(Vec::<String>::new(), |mut v, part| {
+            // "v1.2" and "node.js" are not sentence ends.
+            match v.last_mut() {
+                Some(l) if !part.starts_with(' ') => l.push_str(part),
+                _ => v.push(part.to_string()),
+            }
+            v
+        })
+        .iter()
+        .map(|l| l.trim().trim_end_matches(['.', ':']).to_string())
+        .find(|l| !l.is_empty() && !l.contains('?'))
+}
+
+/// Shortens a long line at a word boundary.
+pub fn shorten(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let cut: String = s.chars().take(max).collect();
+    let end = cut.rfind(' ').unwrap_or(cut.len());
+    format!("{}…", cut[..end].trim_end_matches([',', ';', ':', '-', '–', '—', ' ']))
+}
+
 pub fn valid_repo(s: &str) -> bool {
     let ok = |p: &str| {
         !p.is_empty()
@@ -87,6 +124,19 @@ mod tests {
     fn clean_removes_terminal_control() {
         assert_eq!(clean("a\x1b[2Jb\u{202e}c\x07\u{9b}"), "a[2Jbc");
         assert_eq!(clean("naïve\t✓"), "naïve    ✓");
+    }
+
+    #[test]
+    fn statements() {
+        assert_eq!(statement("Lost a file? node.js undo. Fast.").as_deref(), Some("node.js undo"));
+        assert_eq!(statement("What is this?"), None);
+        assert_eq!(statement(""), None);
+    }
+
+    #[test]
+    fn long_lines_end_at_a_word() {
+        assert_eq!(shorten("check, test, generate", 14), "check, test…");
+        assert_eq!(shorten("short", 14), "short");
     }
 
     #[test]

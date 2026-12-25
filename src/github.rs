@@ -1,7 +1,9 @@
-use crate::card::{Card, clean, valid_repo};
+use crate::card::{Card, clean, shorten, statement, valid_repo};
+use crate::facts::{Commit, facts};
 use crate::readme;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
+use std::collections::BTreeSet;
 use std::sync::{Mutex, atomic::{AtomicUsize, Ordering}};
 use std::time::Duration;
 use ureq::Agent;
@@ -24,6 +26,26 @@ struct License {
 struct Found {
     items: Vec<Repo>,
 }
+
+#[derive(Deserialize)]
+struct CommitItem {
+    commit: CommitData,
+}
+#[derive(Deserialize)]
+struct CommitData {
+    message: String,
+    author: Option<Author>,
+}
+#[derive(Deserialize)]
+struct Author {
+    name: String,
+    date: String,
+}
+
+/// Cards below this score are fine for a review, but not for the feed.
+const GOOD: u8 = 75;
+/// GitHub allows 60 of these requests an hour without a token.
+const BATCH: usize = 8;
 
 pub struct GitHub {
     agent: Agent,
@@ -62,9 +84,9 @@ impl GitHub {
         }
     }
 
-    pub fn search(&self, query: &str, limit: usize) -> Result<Vec<Repo>> {
-        let n = limit.clamp(1, 100).to_string();
-        let q = [("q", query), ("sort", "updated"), ("per_page", &n)];
+    pub fn search(&self, query: &str, limit: usize, page: usize) -> Result<Vec<Repo>> {
+        let (n, page) = (limit.clamp(1, 100).to_string(), page.to_string());
+        let q = [("q", query), ("sort", "updated"), ("per_page", &n), ("page", &page)];
         Ok(self.api::<Found>("/search/repositories", &q)?.items)
     }
 
@@ -88,6 +110,46 @@ impl GitHub {
         Ok(None)
     }
 
+    fn facts(&self, repo: &str) -> Result<Vec<String>> {
+        let list: Vec<CommitItem> = self.api(&format!("/repos/{repo}/commits"), &[("per_page", "100")])?;
+        let commits: Vec<Commit> = list
+            .into_iter()
+            .filter_map(|c| {
+                let a = c.commit.author?;
+                Some(Commit {
+                    day: a.date.get(..10)?.to_string(),
+                    author: a.name,
+                    title: c.commit.message.lines().next().unwrap_or("").to_string(),
+                })
+            })
+            .collect();
+        Ok(facts(&commits, commits.len() < 100))
+    }
+
+    /// New cards for the feed: projects with no stars, a license and a good demo.
+    pub fn fresh(&self, lang: &str, page: usize, skip: &BTreeSet<String>) -> Result<Vec<Card>> {
+        let q = format!("topic:cli language:{lang} stars:0 archived:false fork:false");
+        let mut repos = self.search(&q, 100, page)?;
+        repos.retain(|r| !skip.contains(&r.full_name));
+        let (cards, _) = self.cards_for(&repos, 1);
+        let mut out: Vec<Card> = cards
+            .into_iter()
+            .filter(|c| c.quality >= GOOD && !c.license.is_empty())
+            .filter_map(|c| {
+                // Nobody will fix a hook taken out of context, so the description goes first.
+                let hook = [&c.about, &c.hook].into_iter().filter_map(|s| statement(s))
+                    .find(|s| s.chars().count() >= 15)?;
+                Some(Card { hook: shorten(&hook, 90), fresh: true, ..c })
+            })
+            .take(BATCH)
+            .collect();
+        for c in &mut out {
+            // A card without facts is still a good card.
+            c.facts = self.facts(&c.repo).unwrap_or_default();
+        }
+        Ok(out)
+    }
+
     /// The best cards of a repository, at most `max`.
     pub fn cards(&self, r: &Repo, max: usize) -> Result<Vec<Card>> {
         if !valid_repo(&r.full_name) {
@@ -109,6 +171,8 @@ impl GitHub {
                     .filter(|l| l != "NOASSERTION").map(|l| clean(&l)).unwrap_or_default(),
                 known: r.stargazers_count >= 1000,
                 quality: d.quality,
+                facts: vec![],
+                fresh: false,
             })
             .collect())
     }

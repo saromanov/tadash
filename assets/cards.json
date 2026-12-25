@@ -1,7 +1,7 @@
 [
  {
   "repo": "mauroalx/headroom",
-  "hook": "CPU and memory look fine, yet the server is down. Why?",
+  "hook": "CPU and memory look fine, and the server is still down",
   "demo": [
    "$ sudo headroom inspect",
    "── NET",
@@ -31,11 +31,14 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "All 17 commits were made on 24 December 2026"
+  ]
  },
  {
   "repo": "neguseatama/sieve-notes",
-  "hook": "How many links break if you sort your notes into folders?",
+  "hook": "Counts the links that will break before you sort notes into folders",
   "demo": [
    "$ sieve-notes plan ./vault --rules rules.txt",
    "notes 3",
@@ -65,11 +68,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "39% of commits were made between midnight and 6 am",
+   "Busiest day: 10 December 2026, with 22 commits"
+  ]
  },
  {
   "repo": "Aruill/pasteprep",
-  "hook": "What did you almost paste into the chat along with that log?",
+  "hook": "Catches the secrets in a log before you paste it into a chat",
   "demo": [
    "$ pasteprep --check release.log",
    "pasteprep: 3 sensitive value(s) found in release.log",
@@ -96,7 +103,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "The whole history is one commit, made on 25 December 2026"
+  ]
  },
  {
   "repo": "BrainerVirus/youtrack-cli",
@@ -129,11 +139,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 10 December 2026, with 31 commits",
+   "One person made all 104 commits since 29 September 2026"
+  ]
  },
  {
   "repo": "Hung1510/foldback",
-  "hook": "Deleted the wrong folder? rm with undo",
+  "hook": "rm with undo, for the wrong folder deleted at the wrong time",
   "demo": [
    "$ fb rm src/parser old-notes.md",
    "Deleted 2 items  (fb undo 41)",
@@ -161,11 +175,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 13 commits were made between 24 and 25 December 2026"
+  ]
  },
  {
   "repo": "MohibShaikh/bclones",
-  "hook": "How much disk do identical node_modules eat?",
+  "hook": "Finds out how much disk identical node_modules eat",
   "demo": [
    "$ bclones save --top 3 ~/projects",
    "Up to 21.6 GB can be freed: 1,096,860 package files are copies of others.",
@@ -187,7 +204,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 6 commits were made between 24 and 25 December 2026"
+  ]
  },
  {
   "repo": "antonyjose681/arbitrary-precision-calculator",
@@ -218,7 +238,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "The whole history is one commit, made on 23 December 2026"
+  ]
  },
  {
   "repo": "buamod/npulab",
@@ -252,7 +275,11 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 21 December 2026, with 31 commits",
+   "One person made all 51 commits since 21 December 2026"
+  ]
  },
  {
   "repo": "mkopen/battcap",
@@ -278,11 +305,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 6 commits were made between 22 and 23 December 2026",
+   "The first commit says “Add battcap, a charge limit for MacBooks”"
+  ]
  },
  {
   "repo": "mtxr/kevin",
-  "hook": "What if your README is your Makefile?",
+  "hook": "Your README is your Makefile",
   "demo": [
    "$ kevin",
    "Commands:",
@@ -310,11 +341,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "76% of commits were made on weekends",
+   "Busiest day: 22 November 2026, with 35 commits"
+  ]
  },
  {
   "repo": "nevindra/devrun-monitoring",
-  "hook": "Four services running, one is broken. Which one?",
+  "hook": "Four services running, one broken, and you see which",
   "demo": [
    "$ devrun errors",
    "devrun: 1 of 4 processes broken.",
@@ -345,11 +380,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "16 commits under 2 names since 13 August 2026"
+  ]
  },
  {
   "repo": "nicoleyangcoding/env-drift",
-  "hook": "Which environment variable did you forget to document?",
+  "hook": "Names the environment variable you forgot to document",
   "demo": [
    "$ env-drift",
    "Missing from .env.example (your code reads these):",
@@ -375,11 +413,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "One person made all 11 commits since 29 October 2026"
+  ]
  },
  {
   "repo": "tinesoft/aigrep",
-  "hook": "You already discussed this with an AI. But where?",
+  "hook": "You already discussed this with an AI. This finds where",
   "demo": [
    "$ aigrep \"rate limit\"",
    "cla · Claude Code · 5 hits · 3 sessions",
@@ -403,7 +444,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 11 December 2026, with 41 commits",
+   "One person made all 181 commits since 10 December 2026"
+  ]
  },
  {
   "repo": "SaiSkipper/log-analyzer",
@@ -442,11 +487,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 83
+  "quality": 83,
+  "facts": [
+   "One person made all 15 commits since 5 December 2026",
+   "The first commit says “Add log parser, analyzer and command-line interface”"
+  ]
  },
  {
   "repo": "F-ALTOR/lanping",
-  "hook": "Who is on your home network?",
+  "hook": "Shows everyone on your home network",
   "demo": [
    "$ lanping -subnet 192.168.1.0/24 -all-arp",
    "Found 10 live device(s):",
@@ -470,11 +519,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "Two commits so far, the latest on 24 December 2026"
+  ]
  },
  {
   "repo": "blureshot/mail-provider-detect",
-  "hook": "Whose mail service does GitLab actually use?",
+  "hook": "Tells whose mail service a domain really uses",
   "demo": [
    "$ mail-provider-detect gitlab.com zendesk.com atlassian.com debian.org example.com",
    "gitlab.com     Google Workspace",
@@ -500,7 +552,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "The whole history is one commit, made on 24 December 2026"
+  ]
  },
  {
   "repo": "llnzfr/doublekey",
@@ -522,11 +577,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "The whole history is one commit, made on 24 December 2026"
+  ]
  },
  {
   "repo": "zips/jsonlkit",
-  "hook": "Which line of the dataset will break your training?",
+  "hook": "Points at the dataset line that will break your training",
   "demo": [
    "$ jsonlkit check chat.jsonl --require messages",
    "chat.jsonl:4:47: the line ends before the JSON does (cut off, or a value split over two lines?)",
@@ -549,11 +607,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "All 14 commits were made on 17 December 2026"
+  ]
  },
  {
   "repo": "CrawlCove/redirect-chain-checker",
-  "hook": "One link, three redirects. Which are pointless?",
+  "hook": "One old link hides three redirects",
   "demo": [
    "$ redirect-chain-checker http://example.com/old",
    "http://example.com/old",
@@ -589,7 +650,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "16 commits under 2 names since 29 September 2026"
+  ]
  },
  {
   "repo": "Marble-rnd/berth",
@@ -615,11 +679,14 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "One person made all 28 commits since 20 December 2026"
+  ]
  },
  {
   "repo": "ViLsonCake/flightradar-cli",
-  "hook": "Where are the four-engine A340s flying now?",
+  "hook": "Every four-engine A340 on its way to Frankfurt",
   "demo": [
    "$ fli airport arrivals FRA --type A340",
    "Frankfurt Airport arrivals (local time, UTC+01:00)",
@@ -645,11 +712,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "All 3 commits were made on 24 December 2026"
+  ]
  },
  {
   "repo": "boyter/scc",
-  "hook": "Which file in this project is the scariest to touch?",
+  "hook": "Points at the file that is scariest to touch",
   "demo": [
    "$ scc --hotspots",
    "───────────────────────────────────────────────────────────────────────────────",
@@ -684,11 +754,15 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "168 names in the commit history, 120 of them with a single commit",
+   "42 commits share the message “Update README.md”"
+  ]
  },
  {
   "repo": "raskrebs/sonar",
-  "hook": "Who took port 3000?",
+  "hook": "Tells you who took port 3000",
   "demo": [
    "$ sonar list --tree",
    "my-app  (3 ports, running)                        ~/code/my-app",
@@ -713,7 +787,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "53% of commits were made on weekends",
+   "Busiest day: 6 September 2026, with 75 commits"
+  ]
  },
  {
   "repo": "sharkdp/fd",
@@ -741,11 +819,15 @@
   ],
   "license": "Apache-2.0",
   "known": true,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "269 names in the commit history, 160 of them with a single commit",
+   "22 commits share the message “Update CHANGELOG”"
+  ]
  },
  {
   "repo": "fallow-rs/fallow",
-  "hook": "A 203-line function. Who let it in?",
+  "hook": "A 203-line function, caught before it spreads",
   "demo": [
    "$ npx fallow audit --base HEAD~15",
    "Audit scope: 73 changed files vs HEAD~15",
@@ -786,7 +868,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 88
+  "quality": 88,
+  "facts": [
+   "67 names in the commit history, 37 of them with a single commit",
+   "Busiest day: 20 June 2026, with 181 commits"
+  ]
  },
  {
   "repo": "iwe-org/iwe",
@@ -826,7 +912,11 @@
   ],
   "license": "Apache-2.0",
   "known": true,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "493 tags since 2024",
+   "381 commits under 5 names since 14 December 2024"
+  ]
  },
  {
   "repo": "vi/websocat",
@@ -855,7 +945,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "28 names in the commit history, 20 of them with a single commit",
+   "13 commits share the message “Update README.md”"
+  ]
  },
  {
   "repo": "reviewdog/reviewdog",
@@ -885,11 +979,15 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "154 names in the commit history, 75 of them with a single commit",
+   "20 commits share the message “Update CHANGELOG”"
+  ]
  },
  {
   "repo": "square/certigo",
-  "hook": "What is inside an SSL certificate?",
+  "hook": "The inside of an SSL certificate in plain text",
   "demo": [
    "$ certigo dump --verbose squareup-2016.crt",
    "** CERTIFICATE 1 **",
@@ -928,11 +1026,15 @@
   ],
   "license": "Apache-2.0",
   "known": true,
-  "quality": 73
+  "quality": 73,
+  "facts": [
+   "Nobody committed for 715 days, from 3 July 2023 to 17 June 2025",
+   "32 names in the commit history, 14 of them with a single commit"
+  ]
  },
  {
   "repo": "FrancescoPazz/wynot",
-  "hook": "It worked yesterday. What broke it?",
+  "hook": "It worked yesterday, and this tool finds what broke it",
   "demo": [
    "$ npm test",
    "...",
@@ -953,7 +1055,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 65
+  "quality": 65,
+  "facts": [
+   "50% of commits were made between midnight and 6 am",
+   "All 20 commits were made between 24 and 25 December 2026"
+  ]
  },
  {
   "repo": "adegoodyer/save-my-mornings",
@@ -977,7 +1083,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "Busiest day: 20 December 2026, with 47 commits",
+   "164 commits under 2 names since 18 December 2026"
+  ]
  },
  {
   "repo": "emaag/vmgr",
@@ -1000,7 +1110,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "70% of commits were made on weekends",
+   "Busiest day: 18 October 2026, with 48 commits"
+  ]
  },
  {
   "repo": "kud/shui",
@@ -1037,11 +1151,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "80 tags in 9 months of work",
+   "One person made all 179 commits since 6 April 2026"
+  ]
  },
  {
   "repo": "kenimo49/hook-chain-lens",
-  "hook": "Why does your Claude Code hook fire twice?",
+  "hook": "Shows which Claude Code hooks fire more than once",
   "demo": [
    "$ hook-chain-lens doctor",
    "⚠ [W1] \"PreCompact\" has 2 handlers with empty matcher",
@@ -1061,11 +1179,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 88
+  "quality": 88,
+  "facts": [
+   "6 commits under 2 names since 5 August 2026"
+  ]
  },
  {
   "repo": "mrtoadie/go-clustercheck",
-  "hook": "What grade would your Kubernetes cluster get?",
+  "hook": "Gives your Kubernetes cluster a grade",
   "demo": [
    "$ ./clustercheck",
    "",
@@ -1093,7 +1214,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 88
+  "quality": 88,
+  "facts": [
+   "54% of commits were made on weekends",
+   "One person made all 54 commits since 16 November 2026"
+  ]
  },
  {
   "repo": "xuange-hu/vehsec",
@@ -1135,7 +1260,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 88
+  "quality": 88,
+  "facts": [
+   "38% of commits were made between midnight and 6 am",
+   "37 commits under 2 names since 15 October 2026"
+  ]
  },
  {
   "repo": "zuacaldeira/amcheck",
@@ -1171,7 +1300,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 88
+  "quality": 88,
+  "facts": [
+   "164 commits under 2 names since 16 July 2026"
+  ]
  },
  {
   "repo": "BarakChamo/boxer",
@@ -1194,7 +1326,11 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 8 October 2026, with 127 commits",
+   "479 commits under 2 names since 17 September 2026"
+  ]
  },
  {
   "repo": "Dacongan/sextant",
@@ -1233,7 +1369,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 23 December 2026, with 90 commits",
+   "One person made all 313 commits since 14 December 2026"
+  ]
  },
  {
   "repo": "Greva151/token-align--diff",
@@ -1263,7 +1403,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "91 commits under 2 names since 22 November 2026",
+   "The first commit says “inizio task 6”"
+  ]
  },
  {
   "repo": "KostasKgr/bloody-find",
@@ -1292,7 +1436,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 14 commits were made between 23 and 24 December 2026"
+  ]
  },
  {
   "repo": "M-Kalanithi-14/butler",
@@ -1321,7 +1468,11 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "27 commits under 2 names since 21 December 2026",
+   "The first commit says “Butler 1.0.0 with the Alfred desktop app”"
+  ]
  },
  {
   "repo": "RalphKahkedjian/kvlite",
@@ -1356,11 +1507,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "34 commits under 2 names since 15 December 2026"
+  ]
  },
  {
   "repo": "SaiSkipper/csvsift",
-  "hook": "Why doesn't the spreadsheet total add up?",
+  "hook": "Finds the reason a spreadsheet total does not add up",
   "demo": [
    "$ csvsift stats examples/sales.csv",
    "rows: 10   columns: 5   delimiter: comma",
@@ -1389,11 +1543,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 10 commits were made between 20 and 22 December 2026",
+   "The first commit says “csvsift: clean, check and cut CSV files of any size”"
+  ]
  },
  {
   "repo": "Samrudh2006/sakshi",
-  "hook": "How much of the traffic did the analyzer never read?",
+  "hook": "Admits how much of the traffic the analyzer never read",
   "demo": [
    "$ sakshi coverage id1-cn_packet-injection.pcap",
    "file        id1-cn_packet-injection.pcap (pcap (microsecond), 72.4 KB)",
@@ -1416,7 +1574,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 24 December 2026, with 22 commits",
+   "All 24 commits were made between 24 and 25 December 2026"
+  ]
  },
  {
   "repo": "alessandracosteant/buildhop",
@@ -1457,7 +1619,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 24 December 2026, with 62 commits",
+   "All 62 commits were made on 24 December 2026"
+  ]
  },
  {
   "repo": "aryanbonigala/landwaiter",
@@ -1484,11 +1650,15 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 18 commits were made between 23 and 25 December 2026",
+   "The first commit says “feat: protect Claude Code, Codex and confined agents”"
+  ]
  },
  {
   "repo": "beenchangseo/galpi",
-  "hook": "Who really calls this function?",
+  "hook": "Shows who really calls this function",
   "demo": [
    "$ ~/.local/bin/galpi find Greeter.greet",
    "src/greeter.ts:2-4 method Greeter.greet",
@@ -1528,11 +1698,15 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "One person made all 32 commits since 18 December 2026",
+   "The first commit says “galpi 를 공개한다”"
+  ]
  },
  {
   "repo": "featurecreep-cron/roustabout",
-  "hook": "How many holes are in your home Docker setup?",
+  "hook": "Counts the holes in your home Docker setup",
   "demo": [
    "$ roustabout audit",
    "",
@@ -1564,11 +1738,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Bots made 55% of the 421 commits",
+   "Busiest day: 29 March 2026, with 26 commits"
+  ]
  },
  {
   "repo": "kedarvartak/keylog-audit",
-  "hook": "Could curl leak the keys to your HTTPS traffic?",
+  "hook": "Checks which programs can leak the keys to your HTTPS traffic",
   "demo": [
    "$ keylog-audit scan -deps /usr/bin/curl",
    "absent   /usr/bin/curl",
@@ -1585,7 +1763,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Two commits so far, the latest on 24 December 2026",
+   "The first commit says “Add keylog-audit with pilot study”"
+  ]
  },
  {
   "repo": "keithadler/frost",
@@ -1616,7 +1798,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 10 August 2026, with 70 commits",
+   "87 commits under 2 names since 10 August 2026"
+  ]
  },
  {
   "repo": "mboss37/nogoldfish",
@@ -1660,11 +1846,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 20 commits were made between 23 and 24 December 2026",
+   "The first commit says “feat: project memory that knows which decision still counts”"
+  ]
  },
  {
   "repo": "piouPiouM/ouvrir",
-  "hook": "What will this file actually open with?",
+  "hook": "Tells what an app name really launches",
   "demo": [
    "$ ouvrir info app nvim",
    "nvim: nvim",
@@ -1690,11 +1880,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "One person made all 35 commits since 15 December 2026"
+  ]
  },
  {
   "repo": "rithvikpkx/Luhnatic",
-  "hook": "Is this a valid card number?",
+  "hook": "Spots a card number that cannot be real",
   "demo": [
    "$ ./luhnatic validate 79927398713",
    "VALID LUHN NUM: 79927398713",
@@ -1718,11 +1911,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "One person made all 37 commits since 12 August 2026"
+  ]
  },
  {
   "repo": "sebastian-struecker/reeve",
-  "hook": "The agent says \"done\". What if you check?",
+  "hook": "The agent says “done”. This one checks",
   "demo": [
    "$ reeve done",
    "ok      rebase on main            0.1s",
@@ -1753,7 +1949,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 10 December 2026, with 55 commits",
+   "129 commits under 2 names since 9 December 2026"
+  ]
  },
  {
   "repo": "sohan-bhat/oopsy",
@@ -1791,7 +1991,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Busiest day: 10 October 2026, with 63 commits",
+   "One person made all 220 commits since 4 October 2026"
+  ]
  },
  {
   "repo": "swapnesia/flagcheck",
@@ -1818,7 +2022,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "All 7 commits were made between 21 and 23 December 2026"
+  ]
  },
  {
   "repo": "xuange-hu/civet",
@@ -1866,11 +2073,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "48% of commits were made between midnight and 6 am",
+   "23 commits under 2 names since 25 October 2026"
+  ]
  },
  {
   "repo": "xuange-hu/secretsweep",
-  "hook": "Which passwords have you already committed?",
+  "hook": "Finds the passwords you have already committed",
   "demo": [
    "$ secretsweep scan .",
    "src/config.py",
@@ -1897,7 +2108,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "43% of commits were made between midnight and 6 am",
+   "23 commits under 2 names since 31 October 2026"
+  ]
  },
  {
   "repo": "elfenomenokim/termux-boot-adb-tcp",
@@ -1936,11 +2151,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 83
+  "quality": 83,
+  "facts": [
+   "One person made all 8 commits since 22 November 2026"
+  ]
  },
  {
   "repo": "omarelshamy25x/shamy-jadwal",
-  "hook": "Why do tables with Arabic text never line up?",
+  "hook": "Tables with Arabic text that finally line up",
   "demo": [
    "$ shamy-jadwal --width \"مُحَمَّد\"",
    "4",
@@ -1974,11 +2192,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 83
+  "quality": 83,
+  "facts": [
+   "46 commits under 10 names since 6 December 2026"
+  ]
  },
  {
   "repo": "111citex/ruv",
-  "hook": "A Rust build in 8 milliseconds?",
+  "hook": "A Rust build in 8 milliseconds",
   "demo": [
    "$ ruv run",
    "● Finished 0 built, 234 reused 8ms"
@@ -2009,7 +2230,11 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 80
+  "quality": 80,
+  "facts": [
+   "All 13 commits were made between 24 and 25 December 2026",
+   "The first commit says “ruv: build Rust projects without cargo”"
+  ]
  },
  {
   "repo": "AkashPriyadarshii/ziggygrep",
@@ -2045,11 +2270,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "One person made all 19 commits since 28 September 2026",
+   "The first commit says “feat: add ziggygrep v0.1 literal grep engine”"
+  ]
  },
  {
   "repo": "AyushCoder9/curvefew",
-  "hook": "Who gets locked out when you turn off old TLS?",
+  "hook": "Lists who gets locked out when you turn off old TLS",
   "demo": [
    "$ curvefew rehearse nginx.conf nginx.new.conf",
    "",
@@ -2077,7 +2306,10 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "All 7 commits were made on 24 December 2026"
+  ]
  },
  {
   "repo": "Azam-top/howcome",
@@ -2116,7 +2348,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "All 11 commits were made on 24 December 2026",
+   "The first commit says “Add tracing engine”"
+  ]
  },
  {
   "repo": "Illouminus/apifacts",
@@ -2144,7 +2380,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "Busiest day: 20 October 2026, with 30 commits",
+   "153 commits under 2 names since 20 October 2026"
+  ]
  },
  {
   "repo": "Marioiubas/computemesh",
@@ -2179,7 +2419,11 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "71% of commits were made on weekends",
+   "Busiest day: 20 December 2026, with 50 commits"
+  ]
  },
  {
   "repo": "Neelagiri65/authdrift",
@@ -2210,7 +2454,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "18 commits under 2 names since 12 April 2026"
+  ]
  },
  {
   "repo": "Samrudh2006/beaconhunter",
@@ -2249,11 +2496,15 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "10 commits share the message “Stamp the facts page”",
+   "Busiest day: 23 December 2026, with 98 commits"
+  ]
  },
  {
   "repo": "Samrudh2006/loghawk",
-  "hook": "Who is guessing your SSH password?",
+  "hook": "Shows who is guessing your SSH password",
   "demo": [
    "$ loghawk explain --input samples/openssh-sample.txt",
    "INC-0002 - SSH password guessing from a single source",
@@ -2282,7 +2533,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "Busiest day: 23 December 2026, with 72 commits",
+   "All 174 commits were made between 22 and 25 December 2026"
+  ]
  },
  {
   "repo": "christiankakesa/kitnix",
@@ -2307,11 +2562,15 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "Busiest day: 23 December 2026, with 80 commits",
+   "One person made all 155 commits since 18 December 2026"
+  ]
  },
  {
   "repo": "doxuta/mcpvet",
-  "hook": "What does an MCP server say to obvious garbage?",
+  "hook": "Feeds obvious garbage to an MCP server and watches",
   "demo": [
    "$ mcpvet fuzz -timeout 3s -- ./my-mcp-server",
    "mcpvet: testserver v1.0.0 — 3 tools, 30 generated cases",
@@ -2340,7 +2599,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "57 commits under 2 names since 26 August 2026",
+   "The first commit says “feat: mcpvet CLI (lock/check/fuzz) with docs and CI”"
+  ]
  },
  {
   "repo": "highercomve/locket",
@@ -2361,7 +2624,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "Busiest day: 3 November 2026, with 27 commits",
+   "One person made all 33 commits since 3 November 2026"
+  ]
  },
  {
   "repo": "migueljfsc/wtc",
@@ -2388,11 +2655,15 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "Bots made 49% of the 335 commits",
+   "Busiest day: 24 December 2026, with 54 commits"
+  ]
  },
  {
   "repo": "spro1/rintel-code",
-  "hook": "What breaks if you change this method?",
+  "hook": "Lists everything that calls a method before you change it",
   "demo": [
    "$ rintel callers OwnerRepository.findById",
    "OwnerRepository.findById(Integer)                    owner/OwnerRepository.java:60",
@@ -2422,7 +2693,10 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "One person made all 28 commits since 26 November 2026"
+  ]
  },
  {
   "repo": "verrun-dev/verrun",
@@ -2460,7 +2734,11 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "Busiest day: 20 December 2026, with 91 commits",
+   "One person made all 492 commits since 4 December 2026"
+  ]
  },
  {
   "repo": "zhaizhoux/gitckpt",
@@ -2498,7 +2776,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 78
+  "quality": 78,
+  "facts": [
+   "The whole history is one commit, made on 24 December 2026"
+  ]
  },
  {
   "repo": "Jarvvski/momo",
@@ -2540,11 +2821,15 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 73
+  "quality": 73,
+  "facts": [
+   "Busiest day: 13 October 2026, with 65 commits",
+   "One person made all 159 commits since 12 October 2026"
+  ]
  },
  {
   "repo": "alexb-joat/trioditis",
-  "hook": "Local model or cloud? Let the router decide",
+  "hook": "Picks a local or a cloud model for every question",
   "demo": [
    "$ trioditis explain \"Why does my python function raise KeyError?\"",
    "{",
@@ -2575,11 +2860,15 @@
   ],
   "license": "Apache-2.0",
   "known": false,
-  "quality": 73
+  "quality": 73,
+  "facts": [
+   "Busiest day: 28 November 2026, with 76 commits",
+   "651 commits under 3 names since 3 October 2026"
+  ]
  },
  {
   "repo": "antonyjose681/lexical-analyzer-c",
-  "hook": "How does a compiler see your C program?",
+  "hook": "Your C program the way a compiler sees it",
   "demo": [
    "$ ./build/lexer --summary examples/tables.c",
    "",
@@ -2610,11 +2899,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 73
+  "quality": 73,
+  "facts": [
+   "The whole history is one commit, made on 23 December 2026"
+  ]
  },
  {
   "repo": "marco-introini/cbomscan",
-  "hook": "How many of your keys will a quantum computer break?",
+  "hook": "Counts the keys a quantum computer will break",
   "demo": [
    "$ cbomscan scan ./config -o cbom.json",
    "Files scanned         94",
@@ -2648,7 +2940,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 73
+  "quality": 73,
+  "facts": [
+   "All 9 commits were made between 23 and 24 December 2026"
+  ]
  },
  {
   "repo": "Allan-Nava/nomad2k8s",
@@ -2677,11 +2972,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "One person made all 21 commits since 7 December 2026"
+  ]
  },
  {
   "repo": "CrawlCove/hreflang-checker",
-  "hook": "Why is en-UK a mistake?",
+  "hook": "en-UK is a mistake, and this explains why",
   "demo": [
    "$ hreflang-checker https://www.example.com/en-gb/",
    "https://www.example.com/en-gb/",
@@ -2724,7 +3022,10 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "15 commits under 2 names since 29 September 2026"
+  ]
  },
  {
   "repo": "CrawlCove/robots-txt-tester",
@@ -2772,11 +3073,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "17 commits under 2 names since 29 September 2026"
+  ]
  },
  {
   "repo": "KitsuneKode/kirx",
-  "hook": "What is each of your agents doing right now?",
+  "hook": "What each of your agents is doing right now",
   "demo": [
    "$ kirx explain",
    "kitty 4062",
@@ -2803,7 +3107,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "Busiest day: 8 October 2026, with 61 commits",
+   "One person made all 487 commits since 29 September 2026"
+  ]
  },
  {
   "repo": "lucasdaddiego/lp10",
@@ -2852,7 +3160,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "Busiest day: 12 September 2026, with 23 commits",
+   "One person made all 166 commits since 20 June 2026"
+  ]
  },
  {
   "repo": "scottbrown/cfnex",
@@ -2872,7 +3184,11 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "Nobody committed for 1,255 days, from 12 June 2023 to 19 November 2026",
+   "Started on 30 September 2019"
+  ]
  },
  {
   "repo": "RakTikoo/fitslog",
@@ -2912,11 +3228,14 @@
   ],
   "license": "MIT",
   "known": false,
-  "quality": 73
+  "quality": 73,
+  "facts": [
+   "31 commits under 6 names since 17 November 2026"
+  ]
  },
  {
   "repo": "Auriti-Labs/geo-optimizer-skill",
-  "hook": "Will ChatGPT notice your website?",
+  "hook": "Scores how visible your website is to ChatGPT",
   "demo": [
    "$ uvx --from geo-optimizer-skill geo audit --url https://yoursite.com",
    "[███████░░░░░░░░░░░░░] 36/100",
@@ -2959,11 +3278,15 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "Busiest day: 11 December 2026, with 48 commits",
+   "142 tags in 10 months of work"
+  ]
  },
  {
   "repo": "brandonyoungdev/tldx",
-  "hook": "Is your startup's name still available?",
+  "hook": "Checks whether your startup's name is still free",
   "demo": [
    "$ tldx mystartup --tld-preset myteam",
    "  ❌ mystartup.com is not available",
@@ -2980,7 +3303,11 @@
   ],
   "license": "Apache-2.0",
   "known": true,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "Nobody committed for 313 days, from 24 May 2024 to 3 April 2025",
+   "14 commits share the message “chore(docs): update readme”"
+  ]
  },
  {
   "repo": "sgreben/jp",
@@ -3013,11 +3340,15 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 95
+  "quality": 95,
+  "facts": [
+   "12 commits share the message “Update README.md”",
+   "Busiest day: 30 March 2018, with 21 commits"
+  ]
  },
  {
   "repo": "jmaupetit/Watson",
-  "hook": "Where did your Tuesday go?",
+  "hook": "Remembers where your Tuesday went",
   "demo": [
    "$ watson log",
    "Tuesday 26 January 2016 (8m 32s)",
@@ -3033,7 +3364,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Nobody committed for 1,248 days, from 15 July 2022 to 14 December 2025",
+   "67 names in the commit history, 37 of them with a single commit"
+  ]
  },
  {
   "repo": "kellyjonbrazil/jc",
@@ -3066,7 +3401,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "112 names in the commit history, 57 of them with a single commit",
+   "477 commits share the message “doc update”"
+  ]
  },
  {
   "repo": "noborus/trdsql",
@@ -3105,7 +3444,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "20 names in the commit history, 16 of them with a single commit",
+   "14 commits share the message “Update modules”"
+  ]
  },
  {
   "repo": "simonw/sqlite-utils",
@@ -3143,7 +3486,11 @@
   ],
   "license": "Apache-2.0",
   "known": true,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "81 names in the commit history, 70 of them with a single commit",
+   "Busiest day: 4 July 2026, with 37 commits"
+  ]
  },
  {
   "repo": "wgzhao/hdfs",
@@ -3182,7 +3529,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 85
+  "quality": 85,
+  "facts": [
+   "Nobody committed for 306 days, from 18 July 2023 to 20 May 2024",
+   "50 names in the commit history, 28 of them with a single commit"
+  ]
  },
  {
   "repo": "JohannesKaufmann/html-to-markdown",
@@ -3205,11 +3556,15 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "Nobody committed for 666 days, from 27 May 2018 to 23 March 2020",
+   "Started on 15 May 2018"
+  ]
  },
  {
   "repo": "cli/cli",
-  "hook": "Did the project's authors really build this file?",
+  "hook": "Proves that a download really came from the project's own build",
   "demo": [
    "$ gh at verify -R cli/cli gh_2.62.0_macOS_arm64.zip",
    "Loaded digest sha256:fdb77f31b8a6dd23c3fd858758d692a45f7fc76383e37d475bdcae038df92afc for file://gh_2.62.0_macOS_arm64.zip",
@@ -3230,7 +3585,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "712 names in the commit history, 389 of them with a single commit",
+   "25 commits share the message “linter appeasement”"
+  ]
  },
  {
   "repo": "ryanmjacobs/c",
@@ -3253,7 +3612,11 @@
   ],
   "license": "MIT",
   "known": true,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "Nobody committed for 672 days, from 24 November 2023 to 27 September 2025",
+   "20 names in the commit history, 17 of them with a single commit"
+  ]
  },
  {
   "repo": "version-fox/vfox",
@@ -3287,6 +3650,877 @@
   ],
   "license": "Apache-2.0",
   "known": true,
-  "quality": 70
+  "quality": 70,
+  "facts": [
+   "145 names in the commit history, 88 of them with a single commit",
+   "16 commits share the message “chore: update readme”"
+  ]
+ },
+ {
+  "repo": "kellyjonbrazil/jc",
+  "hook": "“doc update” is the message of 477 commits here",
+  "demo": [
+   "$ git log --format=%s | sort | uniq -c | sort -rn | head -5",
+   "    477 doc update",
+   "    204 formatting",
+   "     97 version bump",
+   "     35 changelog update",
+   "     23 doc updates"
+  ],
+  "about": "CLI tool and python library that converts the output of popular command-line tools, file-types, and common strings to JSON, YAML, or Dictionaries. This allows piping of output to tools like jq and simplifying automation scripts.",
+  "lang": "Python",
+  "topics": [
+   "bash",
+   "bash-scripting",
+   "cli",
+   "command-line",
+   "command-line-interface",
+   "command-line-tool",
+   "convert",
+   "json",
+   "linux",
+   "parsers",
+   "python",
+   "python-library",
+   "scripting",
+   "serialize",
+   "shell-scripting",
+   "yaml",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "cli/cli",
+  "hook": "The official GitHub CLI has 25 commits called “linter appeasement”",
+  "demo": [
+   "$ git log --format=%s | grep -c '^linter appeasement$'",
+   "25",
+   "$ git log --format='%as  %s' | grep 'linter appeasement' | tail -4",
+   "2020-06-04  linter appeasement",
+   "2020-06-04  linter appeasement",
+   "2020-06-03  linter appeasement",
+   "2020-04-20  linter appeasement"
+  ],
+  "about": "GitHub’s official command line tool",
+  "lang": "Go",
+  "topics": [
+   "cli",
+   "git",
+   "github-api-v4",
+   "golang",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "jmaupetit/Watson",
+  "hook": "This project slept for more than three years, then woke up",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | grep -A3 '^2022-07-15'",
+   "2022-07-15  Fix \"start --at\" fail when stopping a current project (#480)",
+   "2025-12-14  🚀(project) switch to uv",
+   "2026-11-20  ⬆️(project) require python 3.11 or later",
+   "2026-11-20  🐛(core) fix local timezone offset with arrow 1.4+"
+  ],
+  "about": ":watch: A wonderful CLI to track your time!",
+  "lang": "Python",
+  "topics": [
+   "cli",
+   "project-management",
+   "time-tracker",
+   "timetracking",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "sharkdp/fd",
+  "hook": "More than half of the people behind fd made exactly one commit",
+  "demo": [
+   "$ git shortlog -sn --all --no-merges | wc -l",
+   "269",
+   "$ git shortlog -sn --all --no-merges | awk '$1 == 1' | wc -l",
+   "161"
+  ],
+  "about": "A simple, fast and user-friendly alternative to 'find'",
+  "lang": "Rust",
+  "topics": [
+   "cli",
+   "command-line",
+   "filesystem",
+   "hacktoberfest",
+   "regex",
+   "rust",
+   "search",
+   "terminal",
+   "tool",
+   "story"
+  ],
+  "license": "Apache-2.0",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "vi/websocat",
+  "hook": "Six commits here are described with just three dots",
+  "demo": [
+   "$ git log --format='%as  %s' | grep '  \\.\\.\\.$'",
+   "2019-11-13  ...",
+   "2018-11-01  ...",
+   "2018-05-18  ...",
+   "2018-05-10  ...",
+   "2018-05-09  ...",
+   "2018-01-28  ..."
+  ],
+  "about": "Command-line client for WebSockets, like netcat (or curl) for ws:// with advanced socat-like functions",
+  "lang": "Rust",
+  "topics": [
+   "cli",
+   "command-line",
+   "command-line-tool",
+   "curl",
+   "netcat",
+   "proxy",
+   "rfc-6455",
+   "socat",
+   "websocket-client",
+   "websocket-server",
+   "websockets",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "boyter/scc",
+  "hook": "42 commits here simply say “Update README.md”",
+  "demo": [
+   "$ git log --format=%s | sort | uniq -c | sort -rn | head -4",
+   "     42 Update README.md",
+   "     10 Gofmt",
+   "      7 update",
+   "      6 Remove redundant code"
+  ],
+  "about": "Sloc, Cloc and Code: scc is a very fast accurate code counter with complexity calculations and COCOMO estimates written in pure Go",
+  "lang": "Go",
+  "topics": [
+   "cli",
+   "cloc",
+   "code",
+   "complexity",
+   "golang",
+   "linux",
+   "macos",
+   "scc",
+   "sloc",
+   "sloccount",
+   "statistics",
+   "tokei",
+   "windows",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "ryanmjacobs/c",
+  "hook": "It all started with a two-word commit in 2015",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | head -5",
+   "2015-02-23  add c",
+   "2015-02-23  add shebang",
+   "2015-02-23  uncomment rm",
+   "2015-02-23  Run 'exec -a' in a subshell so we can modify argv[0].",
+   "2015-02-23  ignore vim files"
+  ],
+  "about": "Compile and execute C \"scripts\" in one go!",
+  "lang": "Shell",
+  "topics": [
+   "c",
+   "clang",
+   "cli",
+   "compiler",
+   "cpp",
+   "gcc",
+   "script",
+   "tcc",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "square/certigo",
+  "hook": "Almost two years of silence, then work resumed",
+  "demo": [
+   "$ git log --reverse --no-merges --format='%as  %s' | grep -A3 '^2023-07-03'",
+   "2023-07-03  chore: slice replace loop",
+   "2025-06-17  Bump github.com/stretchr/testify from 1.8.2 to 1.10.0",
+   "2025-06-17  Bump github.com/mattn/go-colorable from 0.1.12 to 0.1.14",
+   "2025-06-17  update cryptid references to idinfra"
+  ],
+  "about": "A utility to examine and validate certificates in a variety of formats",
+  "lang": "Go",
+  "topics": [
+   "certificate",
+   "cli",
+   "command-line-app",
+   "crypto",
+   "jceks",
+   "keystore",
+   "pem",
+   "pkcs12",
+   "pkcs7",
+   "ssl",
+   "tls",
+   "x509",
+   "story"
+  ],
+  "license": "Apache-2.0",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "alessandracosteant/buildhop",
+  "hook": "62 commits, all made on the same day",
+  "demo": [
+   "$ git log --format=%as | sort | uniq -c",
+   "     62 2026-12-24",
+   "$ git log --reverse --format=%s | head -4",
+   "chore: scaffold TypeScript project",
+   "docs: add MIT license",
+   "feat(core): add domain types",
+   "feat(core): estimate build duration with a moving average"
+  ],
+  "about": "Run iOS builds on the free plans of nine CI services, and hop to the next one when a quota runs out.",
+  "lang": "TypeScript",
+  "topics": [
+   "ci",
+   "cli",
+   "codemagic",
+   "expo",
+   "flutter",
+   "github-actions",
+   "ios",
+   "react-native",
+   "swift",
+   "typescript",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "reviewdog/reviewdog",
+  "hook": "Almost half of the commits here were made by bots",
+  "demo": [
+   "$ git log --format=%an | grep '\\[bot\\]$' | sort | uniq -c | sort -rn",
+   "   3009 renovate[bot]",
+   "     53 dependabot[bot]",
+   "      3 copilot-swe-agent[bot]",
+   "$ git rev-list --count HEAD",
+   "6355"
+  ],
+  "about": "🐶 Automated code review tool integrated with any code analysis tools regardless of programming language",
+  "lang": "Go",
+  "topics": [
+   "bitbucket",
+   "ci",
+   "cli",
+   "code-quality",
+   "code-review",
+   "codereview",
+   "github",
+   "gitlab",
+   "go",
+   "lint",
+   "linter",
+   "static-analysis",
+   "static-code-analysis",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "beenchangseo/galpi",
+  "hook": "The first commit message is in Korean and announces the release",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | head -4",
+   "2026-12-18  galpi 를 공개한다",
+   "2026-12-18  Prepare the repository for open source",
+   "2026-12-18  Merge pull request #1 from beenchangseo/prep-public",
+   "2026-12-19  engine: link Java calls"
+  ],
+  "about": "Local code-graph MCP server that shows AI coding agents who calls a symbol, what a change can reach, and which tests reach it",
+  "lang": "Rust",
+  "topics": [
+   "ai-agents",
+   "call-graph",
+   "claude-code",
+   "code-graph",
+   "code-intelligence",
+   "codex",
+   "cursor",
+   "developer-tools",
+   "golang",
+   "java",
+   "mcp",
+   "mcp-server",
+   "python",
+   "rust",
+   "sqlite",
+   "static-analysis",
+   "tree-sitter",
+   "typescript",
+   "story"
+  ],
+  "license": "Apache-2.0",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "Dacongan/sextant",
+  "hook": "A calculator with a commit history in Spanish",
+  "demo": [
+   "$ git log --format='%as  %s' | head -6",
+   "2026-12-25  Fusiona core/version-1.0.1",
+   "2026-12-25  Evita que dos copias de recuperación empaten en la hora en los tests",
+   "2026-12-24  Sube la versión a 1.0.1",
+   "2026-12-24  Fusiona core/no-perder-hojas",
+   "2026-12-24  Explica los cambios sin guardar y la copia de recuperación",
+   "2026-12-24  Pregunta antes de perder cambios y guarda una copia de recuperación de la Hoja"
+  ],
+  "about": "Engineering calculator for the terminal: EES-style equation solver with units, thermodynamics and psychrometrics (CoolProp), phasors, step-by-step ODE methods, statistics and naval hydrostatics. Python + Textual.",
+  "lang": "Python",
+  "topics": [
+   "calculator",
+   "coolprop",
+   "engineering",
+   "equation-solver",
+   "naval-architecture",
+   "numerical-methods",
+   "ode",
+   "psychrometrics",
+   "python",
+   "sympy",
+   "terminal",
+   "textual",
+   "thermodynamics",
+   "tui",
+   "units",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "marco-introini/cbomscan",
+  "hook": "Post-quantum cryptography, with commit messages in Italian",
+  "demo": [
+   "$ git log --format='%as  %s' | head -5",
+   "2026-12-24  Permette la release finale dopo una pre-release",
+   "2026-12-24  Corregge funzioni crittografiche e dati di Ed25519 nel CBOM",
+   "2026-12-24  Identifica le chiavi private dei PKCS#12 dal contenuto",
+   "2026-12-24  Classifica le chiavi ML-DSA contenute nei PKCS#12",
+   "2026-12-24  Riconosce in DER le chiavi post-quantum e le PKCS#8 cifrate"
+  ],
+  "about": "Build a CycloneDX 1.6 CBOM (Cryptographic Bill of Materials) of certificates, keys and keystores",
+  "lang": "Go",
+  "topics": [
+   "cbom",
+   "cli",
+   "cyclonedx",
+   "golang",
+   "post-quantum-cryptography",
+   "security",
+   "x509",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "fallow-rs/fallow",
+  "hook": "More than seven thousand commits in nine months",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | head -1",
+   "2026-03-17  feat: initial fallow project scaffold",
+   "$ git rev-list --count HEAD",
+   "7316",
+   "$ git log --format=%as | sort | uniq -c | sort -rn | head -3",
+   "    181 2026-06-20",
+   "    136 2026-12-15",
+   "     91 2026-06-10"
+  ],
+  "about": "Keep TypeScript and JavaScript codebases clean without reading every line. Catches dead code, duplication, architecture rule violations, import cycles, complexity hotspots, styling drift, and weak tests. Gates PRs and guides coding agents.",
+  "lang": "Rust",
+  "topics": [
+   "architecture",
+   "circular-dependencies",
+   "cli",
+   "code-duplication",
+   "code-health",
+   "code-quality",
+   "codebase-intelligence",
+   "complexity",
+   "dead-code",
+   "developer-tools",
+   "javascript",
+   "mcp",
+   "monorepo",
+   "oxc",
+   "rust",
+   "static-analysis",
+   "typescript",
+   "unused-code",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "iwe-org/iwe",
+  "hook": "This repository has more tags than commits",
+  "demo": [
+   "$ git tag | wc -l",
+   "493",
+   "$ git rev-list --count HEAD",
+   "442"
+  ],
+  "about": "Markdown knowledge graph — persistent memory for you and your AI agents",
+  "lang": "Rust",
+  "topics": [
+   "ai-agents",
+   "ai-memory",
+   "antygravity",
+   "cli",
+   "codex",
+   "knowledge-graph",
+   "knowledge-management",
+   "language-server",
+   "lsp",
+   "markdown",
+   "mcp",
+   "neovim",
+   "note-taking",
+   "notes",
+   "okf",
+   "productivity",
+   "rust",
+   "webmcp",
+   "zed",
+   "story"
+  ],
+  "license": "Apache-2.0",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "sgreben/jp",
+  "hook": "The last commit here is from March 2019",
+  "demo": [
+   "$ git log --format='%as  %s' | head -4",
+   "2019-03-24  Replace cat by redirection in README (#19)",
+   "2018-06-17  Release 1.1.12",
+   "2018-06-17  Update README, document JSONLines input",
+   "2018-06-17  Bump version to  1.1.12"
+  ],
+  "about": "dead simple terminal plots from JSON data. single binary, no dependencies. linux, osx, windows.",
+  "lang": "Go",
+  "topics": [
+   "bar-chart",
+   "charts",
+   "json",
+   "jsonpath",
+   "line-chart",
+   "plot",
+   "terminal",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "wgzhao/hdfs",
+  "hook": "“it works!!!” is the third commit of a library that is now twelve",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | head -5",
+   "2014-10-05  add protobuf defs and compiled files",
+   "2014-10-05  sketch out an api",
+   "2014-10-06  it works!!!",
+   "2014-10-07  refactor rpc stuff",
+   "2014-10-08  use the right binary in minicluster.sh"
+  ],
+  "about": "Native Go client and CLI for HDFS — no JVM or Hadoop install required. Kerberos, delegation tokens, encryption, snapshots. Works with Hadoop 2.2.x–3.x.",
+  "lang": "Go",
+  "topics": [
+   "big-data",
+   "cli",
+   "command-line-tool",
+   "commandline",
+   "distributed-file-system",
+   "go",
+   "golang",
+   "hadoop",
+   "hadoop-client",
+   "hdfs",
+   "hdfs-cli",
+   "hdfs-client",
+   "kerberos",
+   "protobuf",
+   "storage",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "emaag/vmgr",
+  "hook": "Sunday is the main working day here",
+  "demo": [
+   "$ git log --format=%ad --date=format:%A | sort | uniq -c | sort -rn",
+   "     78 Sunday",
+   "     39 Saturday",
+   "     20 Thursday",
+   "     15 Wednesday",
+   "      7 Friday",
+   "      4 Monday",
+   "      3 Tuesday"
+  ],
+  "about": "Bash video library manager: rename, organize, find duplicates, generate subtitles",
+  "lang": "Shell",
+  "topics": [
+   "bash",
+   "cli",
+   "subtitles",
+   "video",
+   "whisper",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "JohannesKaufmann/html-to-markdown",
+  "hook": "A pause of exactly 666 days",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | grep -A1 '^2018-05-27' | tail -2",
+   "2018-05-27  First Version (#3)",
+   "2020-03-23  Windows filename compatibility (#5)"
+  ],
+  "about": "⚙️ Convert HTML to Markdown. Even works with entire websites and can be extended through rules.",
+  "lang": "Go",
+  "topics": [
+   "cli",
+   "converter",
+   "go",
+   "golang",
+   "html",
+   "html-to-markdown",
+   "markdown",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "simonw/sqlite-utils",
+  "hook": "Good projects are also built out of fixed typos",
+  "demo": [
+   "$ git log --format=%s | grep -ic typo",
+   "33",
+   "$ git log --format='%as  %s' | grep -i typo | head -5",
+   "2024-11-09  typo in command name (#640)",
+   "2024-09-03  Fix typo (#639)",
+   "2023-08-17  Fixed two typos in the release notes",
+   "2023-07-24  Typo in release notes",
+   "2022-09-26  Typo"
+  ],
+  "about": "Python CLI utility and library for manipulating SQLite databases",
+  "lang": "Python",
+  "topics": [
+   "cli",
+   "click",
+   "datasette",
+   "datasette-io",
+   "datasette-tool",
+   "python",
+   "sqlite",
+   "sqlite-database",
+   "story"
+  ],
+  "license": "Apache-2.0",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "llnzfr/doublekey",
+  "hook": "The entire history of this project fits on one line",
+  "demo": [
+   "$ git log --format='%as  %s'",
+   "2026-12-24  Initial release: find duplicate keys in JSON and YAML"
+  ],
+  "about": "Find duplicate mapping keys in JSON and YAML files with file:line:col, key path and first occurrence.",
+  "lang": "Python",
+  "topics": [
+   "ci",
+   "cli",
+   "duplicate-keys",
+   "json",
+   "linter",
+   "python",
+   "yaml",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "kud/shui",
+  "hook": "A project that speaks emoji even in its commits",
+  "demo": [
+   "$ git log --format=%s | head -6",
+   "🏷️ release(shui): bump version to 1.19.1",
+   "🐛 fix(tokens): avoid set -e exit on bright colours (#46)",
+   "🏷️ release(shui): bump version to 1.19.0",
+   "✨ feat(components): add strong text and quiet pills (spec v0.5.0) (#45)",
+   "✅ test(timeline): fix the two container and CI flakes (#31)",
+   "🏷️ release(shui): bump version to 1.18.1"
+  ],
+  "about": "🌊 Fluid terminal UI for Zsh — a design system for the shell",
+  "lang": "Shell",
+  "topics": [
+   "cli",
+   "components",
+   "design-system",
+   "kud-site",
+   "kud-site-tag-terminal",
+   "kud-site-ui",
+   "shell",
+   "terminal",
+   "theme",
+   "tui",
+   "ui",
+   "zsh",
+   "zsh-library",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "raskrebs/sonar",
+  "hook": "The very first commit was called “Sonarv1”",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | head -4",
+   "2026-03-04  Sonarv1",
+   "2026-03-04  [Feat] added readme",
+   "2026-03-04  [refac] restructured project layout",
+   "2026-03-04  [fix] Updated install script"
+  ],
+  "about": "CLI tool for inspecting and managing services listening on localhost ports",
+  "lang": "Go",
+  "topics": [
+   "cli",
+   "developer-tools",
+   "docker",
+   "golang",
+   "linux",
+   "localhost",
+   "macos",
+   "portscanner",
+   "powershell",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "omarelshamy25x/shamy-jadwal",
+  "hook": "Ten contributors in under three weeks",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | head -1",
+   "2026-12-06  shamy-jadwal 0.1.0: Arabic-aware tables and CSV files Excel can open",
+   "$ git log --format=%an | sort -u | wc -l",
+   "10"
+  ],
+  "about": "Tables that line up with Arabic in them, and CSV files Excel can open: display width, alignment and UTF-8 with a byte order mark. Pure Python.",
+  "lang": "Python",
+  "topics": [
+   "arabic",
+   "arabic-nlp",
+   "csv",
+   "excel",
+   "i18n",
+   "python",
+   "rtl",
+   "table",
+   "terminal",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "version-fox/vfox",
+  "hook": "Its busiest day was Christmas Eve 2026",
+  "demo": [
+   "$ git log --format=%as | sort | uniq -c | sort -rn | head -4",
+   "     25 2026-12-24",
+   "     18 2026-12-25",
+   "     16 2023-12-15",
+   "     14 2026-09-06"
+  ],
+  "about": "A cross-platform and extendable version manager with support for Java, Node.js, Golang, Python, Flutter, .NET & more",
+  "lang": "Go",
+  "topics": [
+   "asdf",
+   "bash",
+   "cli",
+   "cmd",
+   "cross-platform",
+   "development-tools",
+   "golang",
+   "linux",
+   "lua",
+   "macos",
+   "nodejs",
+   "plugin-manager",
+   "powershell",
+   "sdk",
+   "tools",
+   "version-manager",
+   "windows",
+   "zsh",
+   "story"
+  ],
+  "license": "Apache-2.0",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "noborus/trdsql",
+  "hook": "The second commit deleted the license, the third one put it back",
+  "demo": [
+   "$ git log --reverse --format='%as  %s' | head -5",
+   "2017-07-04  Initial commit",
+   "2017-07-04  Delete LICENSE",
+   "2017-07-04  Create LICENSE",
+   "2017-07-04  add src",
+   "2017-07-04  Add test file"
+  ],
+  "about": "CLI tool that can execute SQL queries on CSV, LTSV, JSON, YAML and TBLN. Can output to various formats.",
+  "lang": "Go",
+  "topics": [
+   "cli",
+   "csv",
+   "go",
+   "golang",
+   "json",
+   "jsonl",
+   "ltsv",
+   "mysql",
+   "postgresql",
+   "sql",
+   "sqlite3",
+   "tbln",
+   "trdsql",
+   "yaml",
+   "story"
+  ],
+  "license": "MIT",
+  "known": true,
+  "quality": 90,
+  "facts": []
+ },
+ {
+  "repo": "Azam-top/howcome",
+  "hook": "The first commits landed on Christmas Eve at two in the morning",
+  "demo": [
+   "$ git log --reverse --format='%ad  %s' --date=format:'%b %d %H:%M' | head -6",
+   "Dec 24 02:07  Record research, specification and architecture",
+   "Dec 24 02:07  Add tracing engine",
+   "Dec 24 15:12  Trace: pass on SIGCONT, skip bulk output, work without /dev/null",
+   "Dec 24 15:12  Explain failures and report the one that matters",
+   "Dec 24 15:12  Test every kind of failure for real",
+   "Dec 24 15:12  Document use, findings, limits and evaluation"
+  ],
+  "about": "Put it in front of a failing Linux command: it finds the system call behind the error message and tells you the cause",
+  "lang": "Go",
+  "topics": [
+   "cli",
+   "command-line",
+   "command-line-tool",
+   "debugger",
+   "debugging",
+   "developer-tools",
+   "devops",
+   "diagnostics",
+   "docker",
+   "error-messages",
+   "go",
+   "golang",
+   "linux",
+   "ptrace",
+   "seccomp",
+   "strace",
+   "syscalls",
+   "terminal",
+   "troubleshooting",
+   "story"
+  ],
+  "license": "MIT",
+  "known": false,
+  "quality": 90,
+  "facts": []
  }
 ]
