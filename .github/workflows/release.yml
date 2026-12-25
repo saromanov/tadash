@@ -38,7 +38,6 @@ jobs:
         include:
           - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
-          - { target: aarch64-apple-darwin, os: macos-15 }
           - { target: x86_64-apple-darwin, os: macos-15-intel }
           - { target: x86_64-pc-windows-msvc, os: windows-2022 }
     runs-on: ${{ matrix.os }}
@@ -81,6 +80,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cd dist
-          test "$(ls | wc -l)" -eq 5
+          test "$(ls | wc -l)" -eq 4
           sha256sum tadash-* > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME" -- *
