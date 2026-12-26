@@ -48,7 +48,7 @@ const GOOD: u8 = 75;
 /// How many cards one search may give.
 const BATCH: usize = 20;
 const THREADS: usize = 12;
-const LIMIT: &str = "GitHub rate limit reached: wait a minute or set GITHUB_TOKEN";
+pub const LIMIT: &str = "GitHub rate limit reached: wait a minute or set GITHUB_TOKEN";
 
 /// One project from each list in turn, without repeats. An error only if every search has failed.
 fn mix(found: Vec<Result<Vec<Repo>>>) -> Result<Vec<Repo>> {

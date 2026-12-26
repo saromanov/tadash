@@ -1,6 +1,6 @@
 use crate::card::{Card, hash, is_cmd};
 use crate::feed;
-use crate::github::GitHub;
+use crate::github::{GitHub, LIMIT};
 use crate::store::{Pack, State, Store, now};
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -25,6 +25,8 @@ const RESERVE: usize = 100;
 /// GitHub allows 10 searches a minute without a token, and one round takes three.
 const PAUSE: Duration = Duration::from_secs(20);
 const RETRY: Duration = Duration::from_mins(1);
+/// A broken connection often comes back soon.
+const RECONNECT: Duration = Duration::from_secs(15);
 /// A pause while the reserve is filled: there is no hurry then.
 const CALM: Duration = Duration::from_secs(30);
 const LANGS: [&str; 8] = ["Rust", "Go", "Python", "TypeScript", "C", "Shell", "JavaScript", "Zig"];
@@ -600,6 +602,8 @@ struct Finder {
     got: usize,
     /// The last search found nothing new, so there is nothing to wait for.
     dry: bool,
+    /// The current search has ended with an error.
+    failed: bool,
 }
 
 impl Finder {
@@ -614,7 +618,9 @@ impl Finder {
                 }
                 Ok(Err(e)) => {
                     app.error = e.to_string();
-                    self.next = Instant::now() + RETRY;
+                    // An error is not an empty search: the connection may come back sooner.
+                    self.failed = true;
+                    self.next = Instant::now() + if app.error == LIMIT { RETRY } else { RECONNECT };
                     self.next_calm = self.next;
                 }
                 Err(TryRecvError::Empty) => break,
@@ -622,8 +628,10 @@ impl Finder {
                     self.rx = None;
                     if self.got == 0 {
                         self.dry = true;
-                        self.next = Instant::now() + RETRY;
-                        self.next_calm = self.next;
+                        if !self.failed {
+                            self.next = Instant::now() + RETRY;
+                            self.next_calm = self.next;
+                        }
                     }
                 }
             }
@@ -649,7 +657,7 @@ impl Finder {
                     drop(tx.send(Err(e)));
                 }
             });
-            (self.rx, self.got) = (Some(rx), 0);
+            (self.rx, self.got, self.failed) = (Some(rx), 0, false);
             self.next = Instant::now() + PAUSE;
             self.next_calm = Instant::now() + CALM;
             self.tries += 1;
@@ -673,7 +681,7 @@ pub fn run(store: &Store, lang: Option<String>, offline: bool) -> Result<()> {
         app.cards.entry(c.id()).or_insert(c);
     }
     let mut finder = (!offline).then(|| Finder {
-        rx: None, next: Instant::now(), next_calm: Instant::now(), tries: 0, got: 0, dry: false,
+        rx: None, next: Instant::now(), next_calm: Instant::now(), tries: 0, got: 0, dry: false, failed: false,
     });
     let mut term = ratatui::init();
     let res = run_loop(&mut term, &mut app, store, &mut finder);
