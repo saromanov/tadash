@@ -1,6 +1,7 @@
 use crate::card::{Card, clean, shorten, statement, valid_repo};
 use crate::facts::{Commit, facts};
 use crate::readme;
+use crate::story::story;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -112,20 +113,21 @@ impl GitHub {
         Ok(None)
     }
 
-    fn facts(&self, repo: &str) -> Result<Vec<String>> {
+    /// The latest commits, at most 100, from new to old.
+    fn commits(&self, repo: &str) -> Result<Vec<Commit>> {
         let list: Vec<CommitItem> = self.api(&format!("/repos/{repo}/commits"), &[("per_page", "100")])?;
-        let commits: Vec<Commit> = list
+        Ok(list
             .into_iter()
             .filter_map(|c| {
                 let a = c.commit.author?;
                 Commit::new(a.name, &a.date, &c.commit.message, 0)
             })
-            .collect();
-        Ok(facts(&commits, commits.len() < 100))
+            .collect())
     }
 
     /// Finds new cards for the feed and sends each one as soon as it is ready:
-    /// projects with no stars, a license and a good demo.
+    /// projects with no stars, a license and a good demo. If the commits of a project
+    /// tell a story, it gets a card of its own.
     pub fn fresh(&self, lang: &str, page: usize, skip: &BTreeSet<String>, tx: &Sender<Result<Card>>) -> Result<()> {
         let q = format!("topic:cli language:{lang} stars:0 archived:false fork:false");
         let mut repos = self.search(&q, 100, page)?;
@@ -148,8 +150,18 @@ impl GitHub {
                         (c.hook, c.fresh) = (shorten(&hook, 90), true);
                         // A card without facts is still a good card. Once the limit is reached, stop asking.
                         if !limited.load(Ordering::Relaxed) {
-                            match self.facts(&c.repo) {
-                                Ok(f) => c.facts = f,
+                            match self.commits(&c.repo) {
+                                Ok(log) => {
+                                    let complete = log.len() < 100;
+                                    c.facts = facts(&log, complete);
+                                    if let Some(s) = story(&c.repo, &log, complete) {
+                                        let mut topics = c.topics.clone();
+                                        topics.push("story".into());
+                                        // The story is the fact here, so nothing is repeated below it.
+                                        let card = Card { hook: s.hook, demo: s.demo, topics, facts: vec![], ..c.clone() };
+                                        drop(tx.send(Ok(card)));
+                                    }
+                                }
                                 Err(e) if e.to_string() == LIMIT => limited.store(true, Ordering::Relaxed),
                                 Err(_) => {}
                             }
