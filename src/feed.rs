@@ -48,7 +48,8 @@ pub fn pick(
         let k = out.len();
         let small = out.iter().filter(|c| !c.card.known).count();
         let need_small = small * 5 < (k + 1) * 2;
-        let explore = k % 5 == 4;
+        // Counted from the first card ever, because the cards ahead are often picked again.
+        let explore = (st.seen.len() + k) % 5 == 4;
         let shown: Vec<&Card> = before.iter().copied().chain(out.iter().map(|c| c.card)).collect();
         // The first story comes third, then three other cards follow each one.
         let story = shown.len() >= 2 && !shown.iter().rev().take(3).any(|c| c.is_story());
