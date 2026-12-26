@@ -132,7 +132,9 @@ fn need_terminal() -> Result<()> {
 fn enqueue(store: &Store, cards: Vec<Card>, manual: bool) -> Result<()> {
     let mut queue = store.queue()?;
     let rejected = store.state()?.rejected;
-    let mut known: BTreeSet<String> = store.catalog()?.iter().chain(&queue).map(Card::id).collect();
+    // A card the feed has found is not reviewed yet, so it can still be added by hand.
+    let mut known: BTreeSet<String> = store.catalog()?.iter().filter(|c| !(manual && c.fresh))
+        .chain(&queue).map(Card::id).collect();
     let before = queue.len();
     for c in cards {
         if (manual || !rejected.contains(&c.repo)) && known.insert(c.id()) {
@@ -141,6 +143,9 @@ fn enqueue(store: &Store, cards: Vec<Card>, manual: bool) -> Result<()> {
     }
     store.save_queue(&queue)?;
     println!("New candidates: {}, in the queue: {}", queue.len() - before, queue.len());
+    if manual && queue.len() == before {
+        println!("These cards are already in the catalog or in the queue");
+    }
     if !queue.is_empty() {
         println!("Review them: tadash review");
     }
