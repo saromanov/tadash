@@ -2,11 +2,15 @@
 use crate::card::{Card, hash};
 use crate::store::State;
 
+/// How many cards there should be between two cards of one project.
+pub const APART: usize = 10;
+
 /// A card with everything about it that stays the same while a pack is picked.
 struct Candidate<'a> {
     card: &'a Card,
     id: String,
     seen: bool,
+    ai: bool,
     affinity: f32,
     jitter: f32,
 }
@@ -32,6 +36,7 @@ pub fn pick(
         .map(|(card, id)| Candidate {
             card,
             seen: st.seen.contains_key(&id),
+            ai: card.is_ai(),
             affinity: affinity(card, st),
             jitter: (hash(&format!("{seed}{id}")) % 1000) as f32 / 1000.0,
             id,
@@ -48,6 +53,7 @@ pub fn pick(
         // The first story comes third, then three other cards follow each one.
         let story = shown.len() >= 2 && !shown.iter().rev().take(3).any(|c| c.is_story());
         let last = shown.last_chunk::<2>();
+        let ai = shown.iter().rev().take(2).any(|c| c.is_ai());
         let rank = |p: &Candidate| {
             let (c, mut s) = (p.card, 0.0);
             if need_small && !c.known {
@@ -57,8 +63,11 @@ pub fn pick(
             if lang.is_none() && last.is_some_and(|l| l.iter().all(|l| l.lang == c.lang)) {
                 s -= 20.0;
             }
-            if shown.iter().rev().take(5).any(|l| l.repo == c.repo) {
-                s -= 40.0;
+            if ai && p.ai {
+                s -= 30.0;
+            }
+            if shown.iter().rev().take(APART).any(|l| l.repo == c.repo) {
+                s -= 200.0;
             }
             if p.seen {
                 s -= 1000.0;
@@ -128,6 +137,23 @@ mod tests {
         let first = |before: &[&Card]| pick(&cards, &State::default(), 1, 1, None, before).remove(0);
         assert_eq!(first(&[&cards[3], &cards[5]]), id);
         assert_ne!(first(&[&cards[8], &cards[3], &cards[5]]), id);
+    }
+
+    #[test]
+    fn similar_cards_stay_apart() {
+        let mut cards = deck();
+        for (i, c) in cards.iter_mut().enumerate() {
+            c.repo = format!("o/p{}", i / 2);
+            c.topics = if i % 4 < 2 { vec!["mcp".into()] } else { vec![] };
+        }
+        for seed in 0..50 {
+            let ids = pick(&cards, &State::default(), 10, seed, None, &[]);
+            let p: Vec<&Card> = ids.iter().map(|id| cards.iter().find(|c| c.id() == *id).unwrap()).collect();
+            for (i, c) in p.iter().enumerate() {
+                assert!(p[..i].iter().all(|o| o.repo != c.repo), "seed {seed}");
+                assert!(i == 0 || !c.is_ai() || !p[i - 1].is_ai(), "seed {seed}");
+            }
+        }
     }
 
     #[test]

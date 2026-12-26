@@ -219,7 +219,7 @@ impl App {
             return;
         }
         let seed = hash(&format!("{}/{}", now(), self.state.seen.len()));
-        let shown = &self.pack.ids[self.pack.ids.len().saturating_sub(5)..];
+        let shown = &self.pack.ids[self.pack.ids.len().saturating_sub(feed::APART)..];
         let before: Vec<&Card> = shown.iter().filter_map(|id| self.cards.get(id)).collect();
         let mut more = feed::pick(&self.list, &self.state, AHEAD, seed, self.lang.as_deref(), &before);
         if self.loading {

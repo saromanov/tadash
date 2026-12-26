@@ -43,6 +43,15 @@ impl Card {
         self.topics.iter().any(|t| t == "story")
     }
 
+    /// Every third new project is a tool for AI agents, so the feed keeps them apart.
+    pub fn is_ai(&self) -> bool {
+        const WORDS: [&str; 11] =
+            ["ai", "agent", "agents", "llm", "llms", "mcp", "claude", "codex", "gpt", "copilot", "prompt"];
+        std::iter::once(&self.about).chain(&self.topics).any(|s| {
+            s.split(|c: char| !c.is_alphanumeric()).any(|w| WORDS.iter().any(|x| w.eq_ignore_ascii_case(x)))
+        })
+    }
+
     /// Tags that interests are built from.
     pub fn tags(&self) -> Vec<String> {
         let mut tags: Vec<String> = Vec::new();
@@ -137,6 +146,17 @@ mod tests {
     fn long_lines_end_at_a_word() {
         assert_eq!(shorten("check, test, generate", 14), "check, test…");
         assert_eq!(shorten("short", 14), "short");
+    }
+
+    #[test]
+    fn ai_projects() {
+        let card = |about: &str, topic: &str| -> Card {
+            serde_json::from_value(serde_json::json!({
+                "repo": "a/b", "hook": "", "demo": [], "about": about, "topics": [topic],
+            })).unwrap()
+        };
+        assert!(card("Memory for AI agents", "").is_ai() && card("", "claude-code").is_ai());
+        assert!(!card("Maintain a mail server", "email").is_ai());
     }
 
     #[test]
