@@ -51,11 +51,17 @@ pub fn facts(commits: &[Commit], complete: bool) -> Vec<String> {
     let people: Vec<&Commit> = commits.iter().filter(|c| !c.author.ends_with("[bot]")).collect();
     let (Some(last), Some(first)) = (people.first(), people.last()) else { return out };
     let n = people.len();
+    // Bots write commits too, so claims about the whole history need a history without them.
+    let bots = n < commits.len();
     let mut days: BTreeMap<&str, usize> = BTreeMap::new();
     for c in &people {
         *days.entry(&c.day).or_default() += 1;
     }
-    let (busy, top) = days.iter().max_by_key(|(_, n)| **n).map_or(("", 0), |(d, n)| (*d, *n));
+    let (busy, mut top) = days.iter().max_by_key(|(_, n)| **n).map_or(("", 0), |(d, n)| (*d, *n));
+
+    if commits.iter().filter(|c| c.day == busy).count() > top {
+        top = 0;
+    }
 
     if !complete {
         if top >= 20 {
@@ -63,11 +69,13 @@ pub fn facts(commits: &[Commit], complete: bool) -> Vec<String> {
         }
         return out;
     }
-    if n == 1 {
+    if n == 1 && !bots {
         out.push(format!("The whole history is one commit, made on {}", date(&last.day)));
         return out;
     }
-    if days.len() == 1 && n == 2 {
+    if bots {
+        // Only what is said about people below.
+    } else if days.len() == 1 && n == 2 {
         out.push(format!("Both commits were made on {}", date(&last.day)));
     } else if days.len() == 1 {
         out.push(format!("All {n} commits were made on {}", date(&last.day)));
@@ -76,12 +84,14 @@ pub fn facts(commits: &[Commit], complete: bool) -> Vec<String> {
     }
     let names: BTreeSet<&str> = people.iter().map(|c| c.author.as_str()).collect();
     let since = date(&first.day);
-    if names.len() > 1 {
+    if bots && names.len() == 1 {
+        out.push(format!("One person and bots made all {} commits since {}", commits.len(), date(&commits[commits.len() - 1].day)));
+    } else if names.len() > 1 {
         out.push(format!("{n} commits under {} names since {since}", names.len()));
     } else if days.len() > 1 {
         out.push(format!("One person made all {n} commits since {since}"));
     }
-    let title = clean(first.title.trim());
+    let title = clean(commits[commits.len() - 1].title.trim());
     if !title.to_lowercase().contains("initial") && (1..=60).contains(&title.chars().count()) {
         out.push(format!("The first commit says “{title}”"));
     }
@@ -135,6 +145,16 @@ mod tests {
             "The first commit says “it works!!!”",
         ]);
         assert!(facts(&[], true).is_empty());
+    }
+
+    #[test]
+    fn bots_are_not_left_out_of_the_total() {
+        let c = commits(&[
+            ("2026-12-24", "renovate[bot]", "bump a"),
+            ("2026-12-24", "renovate[bot]", "bump b"),
+            ("2026-12-24", "ann", "Initial commit"),
+        ]);
+        assert_eq!(facts(&c, true), ["One person and bots made all 3 commits since 24 December 2026"]);
     }
 
     #[test]
