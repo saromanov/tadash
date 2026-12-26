@@ -21,7 +21,7 @@ struct Cli {
     /// Show only projects in this language
     #[arg(long)]
     lang: Option<String>,
-    /// Never use the network: show only the cards that are already here
+    /// Never use the network: show the built-in cards and the ones found earlier
     #[arg(long)]
     offline: bool,
     #[command(subcommand)]
@@ -61,7 +61,6 @@ fn main() -> Result<()> {
     match cli.cmd {
         None => {
             need_terminal()?;
-            let cards = store.catalog()?;
             if let Some(l) = &cli.lang
                 && (l.contains([' ', '"', ':']) || l.is_empty())
             {
@@ -69,11 +68,11 @@ fn main() -> Result<()> {
             }
             if let Some(l) = &cli.lang
                 && cli.offline
-                && !cards.iter().any(|c| c.lang.eq_ignore_ascii_case(l))
+                && !store.catalog()?.iter().any(|c| c.lang.eq_ignore_ascii_case(l))
             {
                 bail!("no {l} cards in the catalog. Try: tadash collect --lang {l}");
             }
-            ui::run(&store, cards, cli.lang, cli.offline)
+            ui::run(&store, cli.lang, cli.offline)
         }
         Some(Cmd::Collect { lang, topic, limit, known }) => {
             if [&lang, &topic].iter().any(|s| s.contains([' ', '"', ':'])) {

@@ -112,7 +112,15 @@ impl Store {
 
     /// Built-in cards plus the ones the user accepted and the ones the feed found.
     pub fn catalog(&self) -> Result<Vec<Card>> {
-        let mut cards: Vec<Card> = serde_json::from_str(BUILTIN).context("built-in catalog")?;
+        self.with_own(serde_json::from_str(BUILTIN).context("built-in catalog")?)
+    }
+
+    /// Only the cards the user accepted and the ones the feed found.
+    pub fn own(&self) -> Result<Vec<Card>> {
+        self.with_own(vec![])
+    }
+
+    fn with_own(&self, mut cards: Vec<Card>) -> Result<Vec<Card>> {
         let mut ids: BTreeSet<String> = cards.iter().map(Card::id).collect();
         for file in ["cards.json", FRESH] {
             cards.extend(self.load::<Vec<Card>>(file)?.into_iter().filter(|c| ids.insert(c.id())));

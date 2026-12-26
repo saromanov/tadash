@@ -4,7 +4,7 @@ use crate::readme;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeSet;
-use std::sync::{Mutex, atomic::{AtomicUsize, Ordering}};
+use std::sync::{Mutex, atomic::{AtomicBool, AtomicUsize, Ordering}, mpsc::Sender};
 use std::time::Duration;
 use ureq::Agent;
 
@@ -44,8 +44,9 @@ struct Author {
 
 /// Cards below this score are fine for a review, but not for the feed.
 const GOOD: u8 = 75;
-/// GitHub allows 60 of these requests an hour without a token.
-const BATCH: usize = 8;
+/// How many cards one search may give.
+const BATCH: usize = 20;
+const THREADS: usize = 12;
 
 pub struct GitHub {
     agent: Agent,
@@ -126,28 +127,43 @@ impl GitHub {
         Ok(facts(&commits, commits.len() < 100))
     }
 
-    /// New cards for the feed: projects with no stars, a license and a good demo.
-    pub fn fresh(&self, lang: &str, page: usize, skip: &BTreeSet<String>) -> Result<Vec<Card>> {
+    /// Finds new cards for the feed and sends each one as soon as it is ready:
+    /// projects with no stars, a license and a good demo.
+    pub fn fresh(&self, lang: &str, page: usize, skip: &BTreeSet<String>, tx: &Sender<Result<Card>>) -> Result<()> {
         let q = format!("topic:cli language:{lang} stars:0 archived:false fork:false");
         let mut repos = self.search(&q, 100, page)?;
         repos.retain(|r| !skip.contains(&r.full_name));
-        let (cards, _) = self.cards_for(&repos, 1);
-        let mut out: Vec<Card> = cards
-            .into_iter()
-            .filter(|c| c.quality >= GOOD && !c.license.is_empty())
-            .filter_map(|c| {
-                // Nobody will fix a hook taken out of context, so the description goes first.
-                let hook = [&c.about, &c.hook].into_iter().filter_map(|s| statement(s))
-                    .find(|s| s.chars().count() >= 15)?;
-                Some(Card { hook: shorten(&hook, 90), fresh: true, ..c })
-            })
-            .take(BATCH)
-            .collect();
-        for c in &mut out {
-            // A card without facts is still a good card.
-            c.facts = self.facts(&c.repo).unwrap_or_default();
-        }
-        Ok(out)
+        let (next, sent, limited) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicBool::new(false));
+        std::thread::scope(|s| {
+            for _ in 0..THREADS {
+                s.spawn(|| {
+                    while sent.load(Ordering::Relaxed) < BATCH
+                        && let Some(r) = repos.get(next.fetch_add(1, Ordering::Relaxed))
+                    {
+                        let Some(mut c) = self.cards(r, 1).ok().and_then(|c| c.into_iter().next()) else { continue };
+                        // Nobody will fix a hook taken out of context, so the description goes first.
+                        let hook = [&c.about, &c.hook].into_iter().filter_map(|s| statement(s))
+                            .find(|s| s.chars().count() >= 15);
+                        let Some(hook) = hook else { continue };
+                        if c.quality < GOOD || c.license.is_empty() || sent.fetch_add(1, Ordering::Relaxed) >= BATCH {
+                            continue;
+                        }
+                        (c.hook, c.fresh) = (shorten(&hook, 90), true);
+                        // A card without facts is still a good card. Once the limit is reached, stop asking.
+                        if !limited.load(Ordering::Relaxed) {
+                            c.facts = self.facts(&c.repo).unwrap_or_else(|_| {
+                                limited.store(true, Ordering::Relaxed);
+                                vec![]
+                            });
+                        }
+                        if tx.send(Ok(c)).is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        Ok(())
     }
 
     /// The best cards of a repository, at most `max`.

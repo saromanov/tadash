@@ -10,7 +10,7 @@ use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 use std::collections::{BTreeSet, HashMap};
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
 use unicode_width::UnicodeWidthChar;
 
@@ -19,7 +19,9 @@ const AHEAD: usize = 10;
 /// How far back the feed can be scrolled.
 const HISTORY: usize = 200;
 /// With fewer unseen cards than this the feed looks for new projects.
-const LOW: usize = 25;
+const LOW: usize = 20;
+/// GitHub allows 10 searches a minute without a token.
+const PAUSE: Duration = Duration::from_secs(8);
 const RETRY: Duration = Duration::from_secs(60);
 const LANGS: [&str; 8] = ["Rust", "Go", "Python", "TypeScript", "C", "Shell", "JavaScript", "Zig"];
 const ACCENT: Color = Color::Cyan;
@@ -177,18 +179,20 @@ pub struct App {
     paused: bool,
     help: bool,
     note: String,
+    /// New cards are on the way, so there is no need to repeat old ones.
     loading: bool,
+    error: String,
     counted: Counted,
     quit: bool,
 }
 
 impl App {
-    pub fn new(list: Vec<Card>, state: State, lang: Option<String>) -> Self {
+    pub fn new(list: Vec<Card>, state: State, lang: Option<String>, loading: bool) -> Self {
         let cards: HashMap<_, _> = list.iter().map(|c| (c.id(), c.clone())).collect();
         let mut app = Self {
             cards, list, pack: Pack::default(), state, lang,
             screen: Screen::Feed, sel: 0, t: 0.0, paused: false, help: false,
-            note: String::new(), loading: false, counted: Counted::default(), quit: false,
+            note: String::new(), loading, error: String::new(), counted: Counted::default(), quit: false,
         };
         if app.lang.is_none() {
             app.pack = app.state.pack.clone();
@@ -210,6 +214,9 @@ impl App {
         }
         let seed = hash(&format!("{}/{}", now(), self.state.seen.len()));
         let mut more = feed::pick(&self.list, &self.state, AHEAD, seed, self.lang.as_deref());
+        if self.loading {
+            more.retain(|id| !self.state.seen.contains_key(id));
+        }
         if more.len() > 1 && more.first() == self.pack.ids.last() {
             more.rotate_left(1);
         }
@@ -228,16 +235,22 @@ impl App {
             .filter(|id| !self.state.seen.contains_key(id) && !self.state.hidden.contains(id)).count()
     }
 
-    /// Adds cards found while the feed is running.
-    fn add(&mut self, new: Vec<Card>) {
-        let waiting = self.current().is_none();
-        for c in new {
-            if self.cards.insert(c.id(), c.clone()).is_none() {
-                self.list.push(c);
-            }
+    /// Adds a card found while the feed is running.
+    fn add(&mut self, c: Card) {
+        if self.list.iter().any(|o| o.id() == c.id()) {
+            return;
         }
-        if waiting && self.screen == Screen::Feed {
+        self.cards.insert(c.id(), c.clone());
+        self.list.push(c);
+        self.refill();
+    }
+
+    fn refill(&mut self) {
+        if self.screen == Screen::Feed && self.current().is_none() {
             self.start();
+        } else if !self.pack.ids.is_empty() {
+            self.extend();
+            self.sync();
         }
     }
 
@@ -519,6 +532,8 @@ impl App {
     fn draw_empty(&self, f: &mut Frame, area: Rect) {
         let text = if self.loading {
             "Looking for projects on GitHub…"
+        } else if !self.error.is_empty() {
+            &format!("{}. Built-in cards work without a network: tadash --offline", self.error)
         } else {
             "No cards to show. Add some: tadash add owner/project, then tadash review"
         };
@@ -562,22 +577,26 @@ fn open_url(url: &str) -> std::io::Result<()> {
 
 /// Looks for new projects in the background while the feed is running.
 struct Finder {
-    rx: Option<Receiver<Result<Vec<Card>>>>,
+    rx: Option<Receiver<Result<Card>>>,
     next: Instant,
     tries: usize,
 }
 
 impl Finder {
     fn poll(&mut self, app: &mut App, store: &Store) -> Result<()> {
-        if let Some(rx) = &self.rx
-            && let Ok(found) = rx.try_recv()
-        {
-            self.rx = None;
-            app.loading = false;
-            // Without a connection the feed goes on with the cards it has.
-            if let Ok(cards) = found {
-                store.add_fresh(&cards, &app.state.saved)?;
-                app.add(cards);
+        while let Some(rx) = &self.rx {
+            match rx.try_recv() {
+                Ok(Ok(card)) => {
+                    store.add_fresh(std::slice::from_ref(&card), &app.state.saved)?;
+                    app.error.clear();
+                    app.add(card);
+                }
+                Ok(Err(e)) => {
+                    app.error = e.to_string();
+                    self.next = Instant::now() + RETRY;
+                }
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => self.rx = None,
             }
         }
         if self.rx.is_none() && Instant::now() >= self.next && app.unseen() < LOW {
@@ -588,18 +607,33 @@ impl Finder {
             let skip: BTreeSet<String> = app.list.iter().map(|c| c.repo.clone())
                 .chain(app.state.rejected.iter().cloned()).collect();
             let (tx, rx) = channel();
-            std::thread::spawn(move || drop(tx.send(GitHub::new().fresh(&lang, page, &skip))));
+            std::thread::spawn(move || {
+                if let Err(e) = GitHub::new().fresh(&lang, page, &skip, &tx) {
+                    drop(tx.send(Err(e)));
+                }
+            });
             self.rx = Some(rx);
-            self.next = Instant::now() + RETRY;
+            self.next = Instant::now() + PAUSE;
             self.tries += 1;
-            app.loading = true;
+        }
+        // After a failure the feed repeats the cards it has.
+        let loading = self.rx.is_some() || app.error.is_empty() && app.unseen() < LOW;
+        if app.loading != loading {
+            app.loading = loading;
+            app.refill();
         }
         Ok(())
     }
 }
 
-pub fn run(store: &Store, cards: Vec<Card>, lang: Option<String>, offline: bool) -> Result<()> {
-    let mut app = App::new(cards, store.state()?, lang);
+pub fn run(store: &Store, lang: Option<String>, offline: bool) -> Result<()> {
+    let all = store.catalog()?;
+    let list = if offline { all.clone() } else { store.own()? };
+    let mut app = App::new(list, store.state()?, lang, !offline);
+    // Built-in cards are not in the feed, but saved ones must still open.
+    for c in all {
+        app.cards.entry(c.id()).or_insert(c);
+    }
     let mut finder = (!offline).then(|| Finder { rx: None, next: Instant::now(), tries: 0 });
     let mut term = ratatui::init();
     let res = run_loop(&mut term, &mut app, store, &mut finder);
@@ -616,7 +650,7 @@ fn run_loop(term: &mut DefaultTerminal, app: &mut App, store: &Store, finder: &m
         term.draw(|f| app.draw(f))?;
         // Nothing to redraw once the animation ends, so wait for a key longer.
         let animating = !app.paused && app.current().is_some_and(|c| !app.done(&c));
-        let wait = Duration::from_millis(if animating { 33 } else { 500 });
+        let wait = Duration::from_millis(if animating { 33 } else if app.loading { 100 } else { 500 });
         let key = if event::poll(wait)? { Some(event::read()?) } else { None };
         app.tick(last.elapsed().as_secs_f32());
         last = Instant::now();
@@ -744,7 +778,7 @@ mod tests {
         }
     }
     fn app(n: usize) -> App {
-        App::new((0..n).map(card).collect(), State::default(), None)
+        App::new((0..n).map(card).collect(), State::default(), None, false)
     }
     fn press(a: &mut App, keys: &str) {
         for c in keys.chars() {
@@ -809,11 +843,22 @@ mod tests {
 
     #[test]
     fn new_cards_join_a_running_feed() {
-        let mut a = App::new(vec![], State::default(), None);
+        let mut a = App::new(vec![], State::default(), None, false);
         a.loading = true;
         assert!(screen(&a, 80, 24).contains("Looking for projects"));
-        a.add(vec![card(1), card(1), card(2)]);
-        assert_eq!((a.list.len(), a.current().is_some()), (2, true));
+        a.add(card(1));
+        a.add(card(1));
+        assert_eq!((a.list.len(), a.pack.ids.len()), (1, 1));
+        // Nothing is repeated while new cards are on the way.
+        press(&mut a, "j");
+        assert!(a.current().is_none());
+        a.add(card(2));
+        assert_eq!(a.current().unwrap().repo, "own/tool2");
+        // When the search has failed, old cards come back.
+        press(&mut a, "j");
+        a.loading = false;
+        a.refill();
+        assert_eq!(a.current().unwrap().repo, "own/tool1");
     }
 
     #[test]
@@ -821,11 +866,11 @@ mod tests {
         let mut a = app(12);
         press(&mut a, "jj");
         let id = a.current().unwrap().id();
-        let b = App::new(a.list.clone(), a.state, None);
+        let b = App::new(a.list.clone(), a.state, None, false);
         assert_eq!(b.current().unwrap().id(), id);
         // A card that is gone does not break the feed.
         let left = b.list.iter().filter(|c| c.id() != id).cloned().collect();
-        assert_ne!(App::new(left, b.state, None).current().unwrap().id(), id);
+        assert_ne!(App::new(left, b.state, None, false).current().unwrap().id(), id);
     }
 
     #[test]
@@ -856,7 +901,7 @@ mod tests {
             press(&mut a, keys);
             screen(&a, 10, 4);
         }
-        screen(&App::new(vec![], State::default(), None), 40, 10);
+        screen(&App::new(vec![], State::default(), None, false), 40, 10);
     }
 
     #[test]
