@@ -541,6 +541,8 @@ impl App {
             "Looking for projects on GitHub…"
         } else if !self.error.is_empty() {
             &format!("{}. Built-in cards work without a network: tadash --offline", self.error)
+        } else if let Some(l) = &self.lang {
+            &format!("No new {l} projects right now. Tadash looks again every minute")
         } else {
             "No cards to show. Add some: tadash add owner/project, then tadash review"
         };
@@ -589,6 +591,10 @@ struct Finder {
     next: Instant,
     next_calm: Instant,
     tries: usize,
+    /// Cards that the current search has brought.
+    got: usize,
+    /// The last search found nothing new, so there is nothing to wait for.
+    dry: bool,
 }
 
 impl Finder {
@@ -596,6 +602,7 @@ impl Finder {
         while let Some(rx) = &self.rx {
             match rx.try_recv() {
                 Ok(Ok(card)) => {
+                    (self.got, self.dry) = (self.got + 1, false);
                     store.add_fresh(std::slice::from_ref(&card), &app.state)?;
                     app.error.clear();
                     app.add(card);
@@ -606,7 +613,14 @@ impl Finder {
                     self.next_calm = self.next;
                 }
                 Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => self.rx = None,
+                Err(TryRecvError::Disconnected) => {
+                    self.rx = None;
+                    if self.got == 0 {
+                        self.dry = true;
+                        self.next = Instant::now() + RETRY;
+                        self.next_calm = self.next;
+                    }
+                }
             }
         }
         let unseen = app.unseen();
@@ -628,13 +642,13 @@ impl Finder {
                     drop(tx.send(Err(e)));
                 }
             });
-            self.rx = Some(rx);
+            (self.rx, self.got) = (Some(rx), 0);
             self.next = Instant::now() + PAUSE;
             self.next_calm = Instant::now() + CALM;
             self.tries += 1;
         }
-        // After a failure the feed repeats the cards it has.
-        let loading = self.rx.is_some() || app.error.is_empty() && unseen < LOW;
+        // After a failure or an empty search the feed repeats the cards it has.
+        let loading = !self.dry && (self.rx.is_some() || app.error.is_empty() && unseen < LOW);
         if app.loading != loading {
             app.loading = loading;
             app.refill();
@@ -652,7 +666,7 @@ pub fn run(store: &Store, lang: Option<String>, offline: bool) -> Result<()> {
         app.cards.entry(c.id()).or_insert(c);
     }
     let mut finder = (!offline).then(|| Finder {
-        rx: None, next: Instant::now(), next_calm: Instant::now(), tries: 0,
+        rx: None, next: Instant::now(), next_calm: Instant::now(), tries: 0, got: 0, dry: false,
     });
     let mut term = ratatui::init();
     let res = run_loop(&mut term, &mut app, store, &mut finder);
