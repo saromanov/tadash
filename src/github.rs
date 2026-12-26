@@ -190,7 +190,7 @@ impl GitHub {
                                     c.facts = facts(&log, complete);
                                     if let Some(s) = story(&c.repo, &log, complete) {
                                         let mut topics = c.topics.clone();
-                                        topics.push("story".into());
+                                        topics.extend(["story".into(), format!("{} story", s.kind)]);
                                         // The story is the fact here, so nothing is repeated below it.
                                         let card = Card { hook: s.hook, demo: s.demo, topics, facts: vec![], ..c.clone() };
                                         stories.lock().unwrap().push(card);

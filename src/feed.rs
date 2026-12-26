@@ -54,6 +54,7 @@ pub fn pick(
         // The first story comes third, then three other cards follow each one.
         let story = shown.len() >= 2 && !shown.iter().rev().take(3).any(|c| c.is_story());
         let last = shown.last_chunk::<2>();
+        let kind = shown.iter().rev().find_map(|c| c.story_kind());
         let ai = shown.iter().rev().take(2).any(|c| c.is_ai());
         let rank = |p: &Candidate| {
             let (c, mut s) = (p.card, 0.0);
@@ -63,6 +64,9 @@ pub fn pick(
             s += if c.is_story() == story { 0.0 } else { -50.0 };
             if lang.is_none() && last.is_some_and(|l| l.iter().all(|l| l.lang == c.lang)) {
                 s -= 20.0;
+            }
+            if kind.is_some() && c.story_kind() == kind {
+                s -= 30.0;
             }
             if ai && p.ai {
                 s -= 30.0;

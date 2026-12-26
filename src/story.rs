@@ -5,6 +5,8 @@ use crate::facts::Commit;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Story {
+    /// Stories of one kind are kept apart in the feed.
+    pub kind: &'static str,
     pub hook: String,
     pub demo: Vec<String>,
 }
@@ -23,7 +25,11 @@ pub fn story(repo: &str, commits: &[Commit], complete: bool) -> Option<Story> {
         .or_else(|| log.gap())
         .or_else(|| log.old())
         .or_else(|| log.people())
+        .or_else(|| log.reverts())
+        .or_else(|| log.weekday())
         .or_else(|| log.repeated())
+        .or_else(|| log.long_title())
+        .or_else(|| log.fixes())
         .or_else(|| log.sprint())
         .or_else(|| log.busy_day())
 }
@@ -62,6 +68,7 @@ impl Log<'_> {
         let found = self.dated().into_iter().filter(|l| has_word(l, word)).take(5);
         let cmd = self.git("--date=short-local --format='%ad  %s'");
         Some(Story {
+            kind: "words",
             hook: self.say(&[
                 format!("“{title}” is a real commit message here"),
                 format!("Somebody described a commit as “{title}”"),
@@ -93,6 +100,7 @@ impl Log<'_> {
         }
         let cmd = self.git("--reverse --date=short-local --format='%ad  %s'");
         Some(Story {
+            kind: "pause",
             hook: self.say(&[
                 format!("Nobody touched this project for {days} days, then the work went on"),
                 format!("{days} days of silence between two commits"),
@@ -115,6 +123,7 @@ impl Log<'_> {
         let year = first.day.get(..4)?;
         let cmd = self.git("--reverse --date=short-local --format='%ad  %s'");
         Some(Story {
+            kind: "old project",
             hook: self.say(&[
                 format!("It began in {year}, and the commits still come"),
                 format!("A small project with {years} years of history"),
@@ -130,6 +139,7 @@ impl Log<'_> {
         }
         let n = names.len();
         Some(Story {
+            kind: "crowd",
             hook: if self.complete {
                 format!("{n} different names in the history of a project few have heard of")
             } else {
@@ -150,11 +160,95 @@ impl Log<'_> {
         let of = if self.complete { "" } else { "latest " };
         let all = self.commits.len();
         Some(Story {
+            kind: "repeats",
             hook: self.say(&[
                 format!("{n} of the {of}{all} commits here say the same thing: “{title}”"),
                 format!("“{title}”, and so {n} times out of the {of}{all} commits"),
             ]),
             demo: counted(self.git("--format=%s"), &top)?,
+        })
+    }
+
+    fn reverts(&self) -> Option<Story> {
+        let lines: Vec<&str> = self.commits.iter().map(|c| c.title.as_str()).filter(|t| t.starts_with("Revert ")).collect();
+        let n = lines.len();
+        if n < 2 {
+            return None;
+        }
+        Some(Story {
+            kind: "second thoughts",
+            hook: self.say(&[
+                format!("Somebody changed their mind here {n} times"),
+                format!("{n} steps back on the way forward"),
+            ]),
+            demo: demo(
+                format!("{} | grep '^Revert ' | head -5", self.git("--format=%s")),
+                lines.into_iter().take(5).map(String::from),
+            ),
+        })
+    }
+
+    /// Most of the work on one day of the week, in at least three different weeks.
+    fn weekday(&self) -> Option<Story> {
+        const NAMES: [&str; 7] = ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"];
+        // 1 January 1970 was a Thursday.
+        let name = |c: &Commit| NAMES[c.at.div_euclid(DAY).rem_euclid(7) as usize];
+        let top = ranked(self.commits.iter().map(name));
+        let (day, n) = *top.first()?;
+        let weeks: BTreeSet<i64> = self.commits.iter().filter(|c| name(c) == day).map(|c| c.at.div_euclid(7 * DAY)).collect();
+        let all = self.commits.len();
+        if all < 12 || n * 2 < all || weeks.len() < 3 {
+            return None;
+        }
+        let of = if self.complete { "" } else { "latest " };
+        Some(Story {
+            kind: "weekday",
+            hook: self.say(&[
+                format!("This project lives on {day}s: {n} of the {of}{all} commits"),
+                format!("{n} of the {of}{all} commits were made on a {day}"),
+            ]),
+            demo: counted(format!("LC_ALL=C TZ=UTC {}", self.git("--date=format-local:%A --format=%ad")), &top)?,
+        })
+    }
+
+    /// `awk` may count bytes, so only plain ASCII titles are compared.
+    fn long_title(&self) -> Option<Story> {
+        if !self.commits.iter().all(|c| c.title.is_ascii()) {
+            return None;
+        }
+        let max = self.commits.iter().map(|c| c.title.len()).max().filter(|n| *n >= 140)?;
+        let mut longest = self.commits.iter().filter(|c| c.title.len() == max);
+        let title = &longest.next()?.title;
+        if longest.next().is_some() {
+            return None;
+        }
+        Some(Story {
+            kind: "long title",
+            hook: self.say(&[
+                format!("One commit title here is {max} characters long"),
+                format!("Somebody needed {max} characters for the title of a commit"),
+            ]),
+            demo: demo(
+                format!("{} | awk '{{ print length, $0 }}' | sort -rn | head -1", self.git("--format=%s")),
+                [format!("{max} {title}")].into_iter(),
+            ),
+        })
+    }
+
+    fn fixes(&self) -> Option<Story> {
+        let n = self.commits.iter().filter(|c| c.title.to_lowercase().starts_with("fix")).count();
+        let all = self.commits.len();
+        if n < 6 || n * 3 < all {
+            return None;
+        }
+        let of = if self.complete { "" } else { "latest " };
+        Some(Story {
+            kind: "fixes",
+            hook: self.say(&[
+                format!("{n} of the {of}{all} commits begin with the word “fix”"),
+                format!("Build, fix, repeat: {n} fixes in the {of}{all} commits"),
+            ]),
+            demo: demo(format!("{} | grep -ic '^fix'", self.git("--format=%s")), [n.to_string()].into_iter()),
         })
     }
 
@@ -174,6 +268,7 @@ impl Log<'_> {
         let lines = self.commits.iter().rev().take(6)
             .map(|c| format!("{:02}:{:02}  {}", c.at.rem_euclid(DAY) / 3600, c.at.rem_euclid(3600) / 60, c.title));
         Some(Story {
+            kind: "sprint",
             hook: self.say(&[
                 format!("The whole history took {time} and {n} commits"),
                 format!("{n} commits in {time}, and that is the entire history"),
@@ -190,6 +285,7 @@ impl Log<'_> {
             return None;
         }
         Some(Story {
+            kind: "busy day",
             hook: self.say(&[
                 format!("One day here had {n} commits"),
                 format!("{n} commits between two midnights"),
@@ -282,6 +378,21 @@ mod tests {
         assert!(s.hook.contains("3 hours"), "{}", s.hook);
         assert_eq!(s.demo[1..3], ["00:00  a", "00:09  b"]);
         assert!(story("a/b", &c, false).is_none());
+    }
+
+    #[test]
+    fn habits() {
+        let sundays: Vec<_> = (0..12).map(|i| (4 + 7 * i, 0, "work")).collect();
+        let s = story("a/b", &log(&sundays), true).unwrap();
+        assert!(s.kind == "weekday" && s.hook.contains("Sunday"), "{}", s.hook);
+        assert_eq!(s.demo[1], "     12 Sunday");
+        let mut titles = vec![(0, 0, "Revert \"a\""), (1, 0, "b"), (2, 0, "Revert \"b\"")];
+        assert_eq!(story("a/b", &log(&titles), true).unwrap().kind, "second thoughts");
+        titles = (0..9).map(|i| (i, 0, ["fix a", "Fix b", "add c"][i as usize % 3])).collect();
+        let s = story("a/b", &log(&titles), true).unwrap();
+        assert_eq!((s.kind, s.demo[1].as_str()), ("fixes", "6"));
+        let long = "x".repeat(150);
+        assert_eq!(story("a/b", &log(&[(0, 0, "a"), (1, 0, &long)]), true).unwrap().kind, "long title");
     }
 
     #[test]

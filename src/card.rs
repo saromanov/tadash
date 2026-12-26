@@ -43,6 +43,11 @@ impl Card {
         self.topics.iter().any(|t| t == "story")
     }
 
+    /// What the story is about, for stories found by the feed.
+    pub fn story_kind(&self) -> Option<&str> {
+        self.topics.iter().find_map(|t| t.strip_suffix(" story"))
+    }
+
     /// Every third new project is a tool for AI agents, so the feed keeps them apart.
     pub fn is_ai(&self) -> bool {
         const WORDS: [&str; 11] =
