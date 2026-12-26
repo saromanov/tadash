@@ -18,7 +18,7 @@ const WORDS: [&str; 10] = [
 /// The most unusual story, if there is one. Commits go from new to old, as in `git log`.
 /// When `complete` is false, these are only the latest ones.
 pub fn story(repo: &str, commits: &[Commit], complete: bool) -> Option<Story> {
-    let log = Log { commits, complete, pick: hash(repo) as usize };
+    let log = Log { commits, complete, repo: repo.to_lowercase(), pick: hash(repo) as usize };
     log.words()
         .or_else(|| log.gap())
         .or_else(|| log.old())
@@ -31,6 +31,7 @@ pub fn story(repo: &str, commits: &[Commit], complete: bool) -> Option<Story> {
 struct Log<'a> {
     commits: &'a [Commit],
     complete: bool,
+    repo: String,
     /// Chooses the wording, so that stories do not all sound alike.
     pick: usize,
 }
@@ -53,7 +54,8 @@ impl Log<'_> {
 
     fn words(&self) -> Option<Story> {
         let good = |t: &str| t.chars().count() <= 60 && !t.contains('?');
-        let (word, title) = WORDS.iter().find_map(|w| {
+        // "oops" means nothing in a project that is called oopsy.
+        let (word, title) = WORDS.iter().filter(|w| !self.repo.contains(**w)).find_map(|w| {
             let c = self.commits.iter().find(|c| has_word(&c.title, w) && good(&c.title))?;
             Some((*w, c.title.clone()))
         })?;
@@ -68,8 +70,12 @@ impl Log<'_> {
         })
     }
 
-    /// Half a year or more without a single commit.
+    /// Half a year or more without a single commit. An old commit that was merged late
+    /// looks like a pause too, so all dates are needed and the order must be right.
     fn gap(&self) -> Option<Story> {
+        if !self.complete || !self.commits.is_sorted_by(|a, b| a.at >= b.at) {
+            return None;
+        }
         let (i, days) = (1..self.commits.len())
             .map(|i| (i, (self.commits[i - 1].at - self.commits[i].at) / DAY))
             .max_by_key(|(_, d)| *d)
@@ -118,12 +124,16 @@ impl Log<'_> {
 
     fn people(&self) -> Option<Story> {
         let names: BTreeSet<&str> = self.commits.iter().map(|c| c.author.as_str()).collect();
-        if names.len() < 8 {
+        if names.len() < 8 || names.iter().any(|n| n.ends_with("[bot]")) {
             return None;
         }
         let n = names.len();
         Some(Story {
-            hook: format!("{n} different names in the history of a project few have heard of"),
+            hook: if self.complete {
+                format!("{n} different names in the history of a project few have heard of")
+            } else {
+                format!("{n} different names in the latest {} commits", self.commits.len())
+            },
             demo: demo(format!("{} | sort -u | wc -l", self.git("--format=%an")), [n.to_string()].into_iter()),
         })
     }
@@ -132,7 +142,8 @@ impl Log<'_> {
         let top = ranked(self.commits.iter().map(|c| c.title.as_str()));
         let (title, n) = top.first()?;
         let fits = (1..=40).contains(&title.chars().count()) && !title.contains('?');
-        if *n < 5 || !fits || title.starts_with("Merge ") {
+        let routine = ["merge ", "bump ", "chore(deps"].iter().any(|p| title.to_lowercase().starts_with(p));
+        if *n < 5 || !fits || routine {
             return None;
         }
         let of = if self.complete { "" } else { "latest " };
@@ -250,12 +261,16 @@ mod tests {
     #[test]
     fn long_pause() {
         let c = log(&[(0, 0, "a"), (1, 0, "b"), (301, 0, "c"), (302, 0, "d")]);
-        let s = story("a/b", &c, false).unwrap();
+        let s = story("a/b", &c, true).unwrap();
         assert!(s.hook.contains("300 days"), "{}", s.hook);
         assert_eq!(s.demo, [
-            "$ TZ=UTC git log -4 --reverse --date=short-local --format='%ad  %s' | grep -A3 '^2020-01-02'",
+            "$ TZ=UTC git log --reverse --date=short-local --format='%ad  %s' | grep -A3 '^2020-01-02'",
             "2020-01-02  b", "2020-10-28  c", "2020-10-29  d",
         ]);
+        // A commit written long ago and merged late is not a pause.
+        let late = log(&[(0, 0, "a"), (300, 0, "b"), (1, 0, "c"), (301, 0, "d")]);
+        assert!(story("a/b", &late, true).is_none());
+        assert!(story("a/b", &c, false).is_none());
     }
 
     #[test]
