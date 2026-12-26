@@ -22,12 +22,14 @@ const HISTORY: usize = 200;
 const LOW: usize = 20;
 /// Unseen cards kept on disk, so that the next start does not wait for GitHub.
 const RESERVE: usize = 100;
-/// GitHub allows 10 searches a minute without a token.
-const PAUSE: Duration = Duration::from_secs(8);
+/// GitHub allows 10 searches a minute without a token, and one round takes three.
+const PAUSE: Duration = Duration::from_secs(20);
 const RETRY: Duration = Duration::from_mins(1);
 /// A pause while the reserve is filled: there is no hurry then.
 const CALM: Duration = Duration::from_secs(30);
 const LANGS: [&str; 8] = ["Rust", "Go", "Python", "TypeScript", "C", "Shell", "JavaScript", "Zig"];
+/// The first two give the most cards; the rest show something other than developer tools.
+const TOPICS: [&str; 5] = ["cli", "command-line", "networking", "database", "terminal"];
 const ACCENT: Color = Color::Cyan;
 
 // ---------- playback ----------
@@ -631,14 +633,16 @@ impl Finder {
         };
         if self.rx.is_none() && Instant::now() >= due {
             let seed = hash(&format!("{}/{}", now(), self.tries)) as usize;
-            let lang = app.lang.clone().unwrap_or_else(|| LANGS[seed % LANGS.len()].into());
+            let what = [TOPICS[0], TOPICS[1], TOPICS[2 + seed % 3]].into_iter().enumerate().map(|(i, topic)| {
+                (app.lang.clone().unwrap_or_else(|| LANGS[(seed + 3 * i) % LANGS.len()].into()), topic)
+            }).collect::<Vec<_>>();
             // The first pages change all the time, so they rarely repeat.
             let page = if app.lang.is_some() { self.tries % 10 + 1 } else { seed / 8 % 5 + 1 };
             let skip: BTreeSet<String> = app.list.iter().map(|c| c.repo.clone())
                 .chain(app.state.rejected.iter().cloned()).collect();
             let (tx, rx) = channel();
             std::thread::spawn(move || {
-                if let Err(e) = GitHub::new().fresh(&lang, page, &skip, &tx) {
+                if let Err(e) = GitHub::new().fresh(&what, page, &skip, &tx) {
                     drop(tx.send(Err(e)));
                 }
             });

@@ -50,6 +50,28 @@ const BATCH: usize = 20;
 const THREADS: usize = 12;
 const LIMIT: &str = "GitHub rate limit reached: wait a minute or set GITHUB_TOKEN";
 
+/// One project from each list in turn, without repeats. An error only if every search has failed.
+fn mix(found: Vec<Result<Vec<Repo>>>) -> Result<Vec<Repo>> {
+    let (mut lists, mut error) = (Vec::new(), None);
+    for f in found {
+        match f {
+            Ok(l) => lists.push(l.into_iter()),
+            Err(e) => error = Some(e),
+        }
+    }
+    if let (true, Some(e)) = (lists.is_empty(), error) {
+        return Err(e);
+    }
+    let (mut out, mut names) = (Vec::new(), BTreeSet::new());
+    loop {
+        let row: Vec<Repo> = lists.iter_mut().filter_map(Iterator::next).collect();
+        if row.is_empty() {
+            return Ok(out);
+        }
+        out.extend(row.into_iter().filter(|r| names.insert(r.full_name.clone())));
+    }
+}
+
 pub struct GitHub {
     agent: Agent,
     token: Option<String>,
@@ -129,11 +151,22 @@ impl GitHub {
 
     /// Finds new cards for the feed and sends each one as soon as it is ready:
     /// projects with no stars, a license and a good demo. If the commits of a project
-    /// tell a story, it gets a card of its own.
-    pub fn fresh(&self, lang: &str, page: usize, skip: &BTreeSet<String>, tx: &Sender<Result<Card>>) -> Result<()> {
-        let q = format!("topic:cli language:{lang} stars:0 archived:false fork:false");
-        let mut repos = self.search(&q, 100, page)?;
+    /// tell a story, it gets a card of its own. `what` holds pairs of a language and a topic;
+    /// their projects come mixed.
+    pub fn fresh(
+        &self, what: &[(String, &str)], page: usize, skip: &BTreeSet<String>, tx: &Sender<Result<Card>>,
+    ) -> Result<()> {
+        let found: Vec<Result<Vec<Repo>>> = std::thread::scope(|s| {
+            let searches: Vec<_> = what.iter().map(|(lang, topic)| {
+                let q = format!("topic:{topic} language:{lang} stars:0 archived:false fork:false");
+                s.spawn(move || self.search(&q, 100, page))
+            }).collect();
+            searches.into_iter().map(|t| t.join().unwrap()).collect()
+        });
+        let mut repos = mix(found)?;
         repos.retain(|r| !skip.contains(&r.full_name));
+        // Stories go last, so that a project does not come twice in a row.
+        let stories = Mutex::new(Vec::new());
         let (next, sent, limited) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicBool::new(false));
         std::thread::scope(|s| {
             for _ in 0..THREADS {
@@ -160,7 +193,7 @@ impl GitHub {
                                         topics.push("story".into());
                                         // The story is the fact here, so nothing is repeated below it.
                                         let card = Card { hook: s.hook, demo: s.demo, topics, facts: vec![], ..c.clone() };
-                                        drop(tx.send(Ok(card)));
+                                        stories.lock().unwrap().push(card);
                                     }
                                 }
                                 Err(e) if e.to_string() == LIMIT => limited.store(true, Ordering::Relaxed),
@@ -174,6 +207,9 @@ impl GitHub {
                 });
             }
         });
+        for card in stories.into_inner().unwrap() {
+            drop(tx.send(Ok(card)));
+        }
         Ok(())
     }
 
@@ -225,5 +261,24 @@ impl GitHub {
         let mut cards = out.into_inner().unwrap();
         cards.sort_by(|a: &Card, b| b.quality.cmp(&a.quality).then_with(|| a.repo.cmp(&b.repo)));
         (cards, errors.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn searches_are_mixed() {
+        let list = |names: &[&str]| -> Result<Vec<Repo>> {
+            Ok(names.iter().map(|n| Repo {
+                full_name: n.to_string(), description: None, language: None, topics: vec![],
+                license: None, stargazers_count: 0,
+            }).collect())
+        };
+        let names = |found| -> Vec<String> { mix(found).unwrap().into_iter().map(|r| r.full_name).collect() };
+        let fail = || Err(anyhow::anyhow!("no network"));
+        assert_eq!(names(vec![list(&["a/1", "a/2", "a/3"]), fail(), list(&["b/1", "a/2"])]), ["a/1", "b/1", "a/2", "a/3"]);
+        assert!(mix(vec![fail(), fail()]).is_err());
     }
 }
