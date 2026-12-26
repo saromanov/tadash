@@ -20,9 +20,13 @@ const AHEAD: usize = 10;
 const HISTORY: usize = 200;
 /// With fewer unseen cards than this the feed looks for new projects.
 const LOW: usize = 20;
+/// Unseen cards kept on disk, so that the next start does not wait for GitHub.
+const RESERVE: usize = 100;
 /// GitHub allows 10 searches a minute without a token.
 const PAUSE: Duration = Duration::from_secs(8);
 const RETRY: Duration = Duration::from_secs(60);
+/// A pause while the reserve is filled: there is no hurry then.
+const CALM: Duration = Duration::from_secs(30);
 const LANGS: [&str; 8] = ["Rust", "Go", "Python", "TypeScript", "C", "Shell", "JavaScript", "Zig"];
 const ACCENT: Color = Color::Cyan;
 
@@ -575,10 +579,12 @@ fn open_url(url: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Looks for new projects in the background while the feed is running.
+/// Looks for new projects in the background while the feed is running:
+/// quickly when cards are about to run out, slowly to fill the reserve.
 struct Finder {
     rx: Option<Receiver<Result<Card>>>,
     next: Instant,
+    next_calm: Instant,
     tries: usize,
 }
 
@@ -587,19 +593,26 @@ impl Finder {
         while let Some(rx) = &self.rx {
             match rx.try_recv() {
                 Ok(Ok(card)) => {
-                    store.add_fresh(std::slice::from_ref(&card), &app.state.saved)?;
+                    store.add_fresh(std::slice::from_ref(&card), &app.state)?;
                     app.error.clear();
                     app.add(card);
                 }
                 Ok(Err(e)) => {
                     app.error = e.to_string();
                     self.next = Instant::now() + RETRY;
+                    self.next_calm = self.next;
                 }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => self.rx = None,
             }
         }
-        if self.rx.is_none() && Instant::now() >= self.next && app.unseen() < LOW {
+        let unseen = app.unseen();
+        let due = match unseen {
+            0..LOW => self.next,
+            LOW..RESERVE => self.next_calm,
+            _ => Instant::now() + RETRY,
+        };
+        if self.rx.is_none() && Instant::now() >= due {
             let seed = hash(&format!("{}/{}", now(), self.tries)) as usize;
             let lang = app.lang.clone().unwrap_or_else(|| LANGS[seed % LANGS.len()].into());
             // The first pages change all the time, so they rarely repeat.
@@ -614,10 +627,11 @@ impl Finder {
             });
             self.rx = Some(rx);
             self.next = Instant::now() + PAUSE;
+            self.next_calm = Instant::now() + CALM;
             self.tries += 1;
         }
         // After a failure the feed repeats the cards it has.
-        let loading = self.rx.is_some() || app.error.is_empty() && app.unseen() < LOW;
+        let loading = self.rx.is_some() || app.error.is_empty() && unseen < LOW;
         if app.loading != loading {
             app.loading = loading;
             app.refill();
@@ -634,7 +648,9 @@ pub fn run(store: &Store, lang: Option<String>, offline: bool) -> Result<()> {
     for c in all {
         app.cards.entry(c.id()).or_insert(c);
     }
-    let mut finder = (!offline).then(|| Finder { rx: None, next: Instant::now(), tries: 0 });
+    let mut finder = (!offline).then(|| Finder {
+        rx: None, next: Instant::now(), next_calm: Instant::now(), tries: 0,
+    });
     let mut term = ratatui::init();
     let res = run_loop(&mut term, &mut app, store, &mut finder);
     ratatui::restore();

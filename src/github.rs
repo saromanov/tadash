@@ -47,6 +47,7 @@ const GOOD: u8 = 75;
 /// How many cards one search may give.
 const BATCH: usize = 20;
 const THREADS: usize = 12;
+const LIMIT: &str = "GitHub rate limit reached: wait a minute or set GITHUB_TOKEN";
 
 pub struct GitHub {
     agent: Agent,
@@ -79,7 +80,7 @@ impl GitHub {
         let mut res = req.call().context("GitHub is not responding")?;
         match res.status().as_u16() {
             200 => Ok(res.body_mut().read_json()?),
-            403 | 429 => bail!("GitHub rate limit reached: wait a minute or set GITHUB_TOKEN"),
+            403 | 429 => bail!(LIMIT),
             404 => bail!("repository not found"),
             s => bail!("GitHub returned {s}"),
         }
@@ -151,10 +152,11 @@ impl GitHub {
                         (c.hook, c.fresh) = (shorten(&hook, 90), true);
                         // A card without facts is still a good card. Once the limit is reached, stop asking.
                         if !limited.load(Ordering::Relaxed) {
-                            c.facts = self.facts(&c.repo).unwrap_or_else(|_| {
-                                limited.store(true, Ordering::Relaxed);
-                                vec![]
-                            });
+                            match self.facts(&c.repo) {
+                                Ok(f) => c.facts = f,
+                                Err(e) if e.to_string() == LIMIT => limited.store(true, Ordering::Relaxed),
+                                Err(_) => {}
+                            }
                         }
                         if tx.send(Ok(c)).is_err() {
                             return;

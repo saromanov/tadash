@@ -129,15 +129,19 @@ impl Store {
     }
 
     /// Keeps the cards the feed found. Old ones go first, saved ones stay.
-    pub fn add_fresh(&self, new: &[Card], saved: &[String]) -> Result<()> {
+    pub fn add_fresh(&self, new: &[Card], st: &State) -> Result<()> {
         let mut all: Vec<Card> = self.load(FRESH)?;
         all.extend_from_slice(new);
         let mut extra = all.len().saturating_sub(MAX_FRESH);
-        all.retain(|c| {
-            let drop = extra > 0 && !saved.contains(&c.id());
-            extra -= drop as usize;
-            !drop
-        });
+        // Cards nobody has watched yet are the reserve, so they go last.
+        for unwatched in [false, true] {
+            all.retain(|c| {
+                let id = c.id();
+                let drop = extra > 0 && !st.saved.contains(&id) && (unwatched || st.seen.contains_key(&id));
+                extra -= drop as usize;
+                !drop
+            });
+        }
         self.save(FRESH, &all)
     }
 
@@ -170,7 +174,7 @@ mod tests {
     }
 
     #[test]
-    fn old_fresh_cards_go_first_but_saved_ones_stay() {
+    fn watched_cards_go_first_and_saved_ones_stay() {
         let dir = std::env::temp_dir().join(format!("tadash-fresh-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let st = Store { dir: dir.clone() };
@@ -178,10 +182,15 @@ mod tests {
         let cards: Vec<Card> = (0..MAX_FRESH + 2)
             .map(|i| Card { repo: format!("o/p{i}"), ..base.clone() })
             .collect();
-        st.add_fresh(&cards, &[cards[0].id()]).unwrap();
+        let mut state = State { saved: vec![cards[0].id()], ..State::default() };
+        state.mark_seen(&cards[0].id());
+        state.mark_seen(&cards[5].id());
+        st.add_fresh(&cards, &state).unwrap();
         let left: Vec<Card> = st.load(FRESH).unwrap();
         assert_eq!(left.len(), MAX_FRESH);
-        assert_eq!((left[0].repo.as_str(), left[1].repo.as_str()), ("o/p0", "o/p3"));
+        // The saved card stays, the watched one goes first, then the oldest.
+        let names: Vec<&str> = left.iter().take(5).map(|c| c.repo.as_str()).collect();
+        assert_eq!(names, ["o/p0", "o/p2", "o/p3", "o/p4", "o/p6"]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

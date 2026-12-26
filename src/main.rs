@@ -151,6 +151,9 @@ fn stats(store: &Store) -> Result<()> {
     let small = cards.iter().filter(|c| !c.known).count();
     println!("Cards: {} (little-known projects: {small})", cards.len());
     println!("Seen {}, saved {}, hidden {}", st.seen.len(), st.saved.len(), st.hidden.len());
+    let ready = store.own()?.iter().map(Card::id)
+        .filter(|id| !st.seen.contains_key(id) && !st.hidden.contains(id)).count();
+    println!("Loaded and not watched yet: {ready}");
     println!("Waiting for review: {}", store.queue()?.len());
     let mut tags: Vec<_> = st.interests.iter().filter(|(_, w)| w.abs() >= 0.5).collect();
     tags.sort_by(|a, b| b.1.total_cmp(a.1));
