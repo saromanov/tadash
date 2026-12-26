@@ -251,6 +251,9 @@ impl App {
         }
         self.cards.insert(c.id(), c.clone());
         self.list.push(c);
+        // The cards ahead were picked from a smaller choice, so pick them again.
+        while self.pack.ids.len() > self.pack.pos + 1
+            && self.pack.ids.pop_if(|id| !self.state.seen.contains_key(id)).is_some() {}
         self.refill();
     }
 
@@ -896,6 +899,18 @@ mod tests {
         a.loading = false;
         a.refill();
         assert_eq!(a.current().unwrap().repo, "own/tool1");
+    }
+
+    #[test]
+    fn new_cards_change_the_order_ahead() {
+        let mut a = app(3);
+        press(&mut a, "jk");
+        let ids = a.pack.ids[..2].to_vec();
+        let last = Card { quality: 100, topics: vec!["story".into()], ..card(9) };
+        a.add(last.clone());
+        assert_eq!(a.pack.ids[..2], ids);
+        press(&mut a, "jj");
+        assert_eq!(a.current().unwrap().id(), last.id());
     }
 
     #[test]
