@@ -118,11 +118,7 @@ impl GitHub {
             .into_iter()
             .filter_map(|c| {
                 let a = c.commit.author?;
-                Some(Commit {
-                    day: a.date.get(..10)?.to_string(),
-                    author: a.name,
-                    title: c.commit.message.lines().next().unwrap_or("").to_string(),
-                })
+                Commit::new(a.name, &a.date, &c.commit.message, 0)
             })
             .collect();
         Ok(facts(&commits, commits.len() < 100))

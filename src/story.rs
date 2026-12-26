@@ -1,0 +1,283 @@
+//! Finds a story in a commit history and tells it with git commands.
+//! The output on a card is what the same command prints in the repository.
+use crate::card::hash;
+use crate::facts::Commit;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub struct Story {
+    pub hook: String,
+    pub demo: Vec<String>,
+}
+
+const DAY: i64 = 86400;
+/// Words that rarely get into a commit message on a calm day.
+const WORDS: [&str; 10] = [
+    "it works", "please work", "finally", "oops", "wtf", "argh", "ugh", "sorry", "yolo", "i hate",
+];
+
+/// The most unusual story, if there is one. Commits go from new to old, as in `git log`.
+/// When `complete` is false, these are only the latest ones.
+pub fn story(repo: &str, commits: &[Commit], complete: bool) -> Option<Story> {
+    let log = Log { commits, complete, pick: hash(repo) as usize };
+    log.words()
+        .or_else(|| log.gap())
+        .or_else(|| log.old())
+        .or_else(|| log.people())
+        .or_else(|| log.repeated())
+        .or_else(|| log.sprint())
+        .or_else(|| log.busy_day())
+}
+
+struct Log<'a> {
+    commits: &'a [Commit],
+    complete: bool,
+    /// Chooses the wording, so that stories do not all sound alike.
+    pick: usize,
+}
+
+impl Log<'_> {
+    /// `git log`, limited to the commits that are known.
+    fn git(&self, options: &str) -> String {
+        let limit = if self.complete { String::new() } else { format!(" -{}", self.commits.len()) };
+        format!("git log{limit} {options}")
+    }
+
+    /// Lines of `git log --format='%ad  %s'`. GitHub gives the time in UTC.
+    fn dated(&self) -> Vec<String> {
+        self.commits.iter().map(|c| format!("{}  {}", c.day, c.title)).collect()
+    }
+
+    fn say(&self, variants: &[String]) -> String {
+        variants[self.pick % variants.len()].clone()
+    }
+
+    fn words(&self) -> Option<Story> {
+        let good = |t: &str| t.chars().count() <= 60 && !t.contains('?');
+        let (word, title) = WORDS.iter().find_map(|w| {
+            let c = self.commits.iter().find(|c| has_word(&c.title, w) && good(&c.title))?;
+            Some((*w, c.title.clone()))
+        })?;
+        let found = self.dated().into_iter().filter(|l| has_word(l, word)).take(5);
+        let cmd = self.git("--date=short-local --format='%ad  %s'");
+        Some(Story {
+            hook: self.say(&[
+                format!("“{title}” is a real commit message here"),
+                format!("Somebody described a commit as “{title}”"),
+            ]),
+            demo: demo(format!("TZ=UTC {cmd} | grep -iw '{word}' | head -5"), found),
+        })
+    }
+
+    /// Half a year or more without a single commit.
+    fn gap(&self) -> Option<Story> {
+        let (i, days) = (1..self.commits.len())
+            .map(|i| (i, (self.commits[i - 1].at - self.commits[i].at) / DAY))
+            .max_by_key(|(_, d)| *d)
+            .filter(|(_, d)| *d >= 180)?;
+        // Lines after the last commit before the pause, from old to new.
+        let from = &self.commits[i].day;
+        let mut lines = self.dated();
+        lines.reverse();
+        let first = lines.iter().position(|l| l.starts_with(from.as_str()))?;
+        let last = lines.iter().rposition(|l| l.starts_with(from.as_str()))?;
+        let same_day = last - first + 1;
+        if same_day > 4 || last + 1 >= lines.len() {
+            return None;
+        }
+        let cmd = self.git("--reverse --date=short-local --format='%ad  %s'");
+        Some(Story {
+            hook: self.say(&[
+                format!("Nobody touched this project for {days} days, then the work went on"),
+                format!("{days} days of silence between two commits"),
+                format!("This project slept for {days} days and woke up"),
+            ]),
+            demo: demo(
+                format!("TZ=UTC {cmd} | grep -A3 '^{from}'"),
+                lines.into_iter().skip(first).take(same_day + 3),
+            ),
+        })
+    }
+
+    /// Work that has been going on for five years or more.
+    fn old(&self) -> Option<Story> {
+        let (last, first) = (self.commits.first()?, self.commits.last()?);
+        let years = (last.at - first.at) / (365 * DAY);
+        if !self.complete || years < 5 {
+            return None;
+        }
+        let year = first.day.get(..4)?;
+        let cmd = self.git("--reverse --date=short-local --format='%ad  %s'");
+        Some(Story {
+            hook: self.say(&[
+                format!("It began in {year}, and the commits still come"),
+                format!("A small project with {years} years of history"),
+            ]),
+            demo: demo(format!("TZ=UTC {cmd} | head -5"), self.dated().into_iter().rev().take(5)),
+        })
+    }
+
+    fn people(&self) -> Option<Story> {
+        let names: BTreeSet<&str> = self.commits.iter().map(|c| c.author.as_str()).collect();
+        if names.len() < 8 {
+            return None;
+        }
+        let n = names.len();
+        Some(Story {
+            hook: format!("{n} different names in the history of a project few have heard of"),
+            demo: demo(format!("{} | sort -u | wc -l", self.git("--format=%an")), [n.to_string()].into_iter()),
+        })
+    }
+
+    fn repeated(&self) -> Option<Story> {
+        let top = ranked(self.commits.iter().map(|c| c.title.as_str()));
+        let (title, n) = top.first()?;
+        let fits = (1..=40).contains(&title.chars().count()) && !title.contains('?');
+        if *n < 5 || !fits || title.starts_with("Merge ") {
+            return None;
+        }
+        let of = if self.complete { "" } else { "latest " };
+        let all = self.commits.len();
+        Some(Story {
+            hook: self.say(&[
+                format!("{n} of the {of}{all} commits here say the same thing: “{title}”"),
+                format!("“{title}”, and so {n} times out of the {of}{all} commits"),
+            ]),
+            demo: counted(self.git("--format=%s"), &top),
+        })
+    }
+
+    /// The whole project so far in less than a day.
+    fn sprint(&self) -> Option<Story> {
+        let n = self.commits.len();
+        let (min, max) = (self.commits.iter().map(|c| c.at).min()?, self.commits.iter().map(|c| c.at).max()?);
+        let minutes = (max - min) / 60;
+        if !self.complete || n < 6 || !(30..24 * 60).contains(&minutes) {
+            return None;
+        }
+        let time = match minutes {
+            ..=119 => format!("{minutes} minutes"),
+            _ => format!("{} hours", (minutes + 30) / 60),
+        };
+        let cmd = self.git("--reverse --date=format-local:%H:%M --format='%ad  %s'");
+        let lines = self.commits.iter().rev().take(6)
+            .map(|c| format!("{:02}:{:02}  {}", c.at.rem_euclid(DAY) / 3600, c.at.rem_euclid(3600) / 60, c.title));
+        Some(Story {
+            hook: self.say(&[
+                format!("The whole history took {time} and {n} commits"),
+                format!("{n} commits in {time}, and that is the entire history"),
+                format!("From the first commit to the latest in {time}"),
+            ]),
+            demo: demo(format!("TZ=UTC {cmd} | head -6"), lines),
+        })
+    }
+
+    fn busy_day(&self) -> Option<Story> {
+        let top = ranked(self.commits.iter().map(|c| c.day.as_str()));
+        let (_, n) = top.first()?;
+        if !self.complete || *n < 20 || top.len() < 2 {
+            return None;
+        }
+        Some(Story {
+            hook: self.say(&[
+                format!("One day here had {n} commits"),
+                format!("{n} commits between two midnights"),
+            ]),
+            demo: counted(format!("TZ=UTC {}", self.git("--date=short-local --format=%ad")), &top),
+        })
+    }
+}
+
+fn demo(cmd: String, output: impl Iterator<Item = String>) -> Vec<String> {
+    let cut = |l: String| {
+        if l.chars().count() <= 96 { l } else { l.chars().take(95).chain(['…']).collect() }
+    };
+    std::iter::once(format!("$ {cmd}")).chain(output.map(cut)).collect()
+}
+
+/// Different values with their counts, the most frequent first.
+fn ranked<'a>(values: impl Iterator<Item = &'a str>) -> Vec<(&'a str, usize)> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for v in values {
+        *counts.entry(v).or_default() += 1;
+    }
+    let mut out: Vec<_> = counts.into_iter().collect();
+    out.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+    out
+}
+
+/// `sort | uniq -c | sort -rn`. The order of equal counts depends on the system,
+/// so the list stops before them.
+fn counted(cmd: String, top: &[(&str, usize)]) -> Vec<String> {
+    let n = (0..top.len().min(5))
+        .take_while(|&i| top.get(i + 1).is_none_or(|next| next.1 < top[i].1))
+        .count()
+        .max(1);
+    demo(
+        format!("{cmd} | sort | uniq -c | sort -rn | head -{n}"),
+        top.iter().take(n).map(|(v, k)| format!("{k:7} {v}")),
+    )
+}
+
+/// The same rule as in `grep -iw`.
+fn has_word(line: &str, word: &str) -> bool {
+    let line = line.to_lowercase();
+    let part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    line.match_indices(word).any(|(i, w)| {
+        !part(line[..i].chars().next_back()) && !part(line[i + w.len()..].chars().next())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// (days after 1 January 2020, minutes, title), from old to new.
+    fn log(list: &[(i64, i64, &str)]) -> Vec<Commit> {
+        list.iter().rev()
+            .map(|(d, m, t)| Commit::new("ann".into(), "2020-01-01T00:00:00Z", t, d * DAY + m * 60).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn unusual_words_win() {
+        let c = log(&[(0, 0, "add parser"), (1, 0, "It works!!!"), (400, 0, "fix")]);
+        let s = story("a/b", &c, true).unwrap();
+        assert!(s.hook.contains("“It works!!!”"), "{}", s.hook);
+        assert_eq!(s.demo[1..], ["2020-01-02  It works!!!"]);
+        assert!(!has_word("rough edges", "ugh") && has_word("Ugh, again", "ugh"));
+    }
+
+    #[test]
+    fn long_pause() {
+        let c = log(&[(0, 0, "a"), (1, 0, "b"), (301, 0, "c"), (302, 0, "d")]);
+        let s = story("a/b", &c, false).unwrap();
+        assert!(s.hook.contains("300 days"), "{}", s.hook);
+        assert_eq!(s.demo, [
+            "$ TZ=UTC git log -4 --reverse --date=short-local --format='%ad  %s' | grep -A3 '^2020-01-02'",
+            "2020-01-02  b", "2020-10-28  c", "2020-10-29  d",
+        ]);
+    }
+
+    #[test]
+    fn sprint_needs_the_whole_history() {
+        let c = log(&[(0, 0, "a"), (0, 9, "b"), (0, 60, "c"), (0, 90, "d"), (0, 100, "e"), (0, 185, "f")]);
+        let s = story("a/b", &c, true).unwrap();
+        assert!(s.hook.contains("3 hours"), "{}", s.hook);
+        assert_eq!(s.demo[1..3], ["00:00  a", "00:09  b"]);
+        assert!(story("a/b", &c, false).is_none());
+    }
+
+    #[test]
+    fn counts_stop_before_a_tie() {
+        let top = ranked("x x x x y y z w".split(' '));
+        assert_eq!(counted("cmd".into(), &top), [
+            "$ cmd | sort | uniq -c | sort -rn | head -2", "      4 x", "      2 y",
+        ]);
+    }
+
+    #[test]
+    fn ordinary_history_has_no_story() {
+        assert!(story("a/b", &log(&[(0, 0, "Initial commit"), (3, 0, "Add docs")]), true).is_none());
+        assert!(story("a/b", &[], true).is_none());
+    }
+}

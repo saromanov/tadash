@@ -4,6 +4,8 @@ mod feed;
 mod github;
 mod readme;
 mod store;
+#[allow(dead_code)]
+mod story;
 mod ui;
 
 use anyhow::{Result, bail};

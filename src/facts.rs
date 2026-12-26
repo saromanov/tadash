@@ -6,7 +6,42 @@ pub struct Commit {
     /// YYYY-MM-DD
     pub day: String,
     pub author: String,
+    /// The subject as git prints it with %s.
     pub title: String,
+    /// Seconds since 1970.
+    pub at: i64,
+}
+
+impl Commit {
+    /// `date` is what GitHub gives: 2026-12-24T19:49:05Z. `shift` moves it by some seconds.
+    pub fn new(author: String, date: &str, message: &str, shift: i64) -> Option<Self> {
+        let num = |r: std::ops::Range<usize>| date.get(r)?.parse::<i64>().ok();
+        let day = days(num(0..4)?, num(5..7)?, num(8..10)?);
+        let at = day * 86400 + num(11..13)? * 3600 + num(14..16)? * 60 + num(17..19)? + shift;
+        let (y, m, d) = civil(at.div_euclid(86400));
+        let subject: Vec<&str> = message.trim_start().lines().take_while(|l| !l.trim().is_empty()).collect();
+        Some(Self { day: format!("{y:04}-{m:02}-{d:02}"), author: clean(&author), title: clean(subject.join(" ").trim()), at })
+    }
+}
+
+/// Days since 1970 for a date, and back (Howard Hinnant's algorithms).
+fn days(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
+    era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468
+}
+
+fn civil(z: i64) -> (i64, i64, i64) {
+    let z = z + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + (m <= 2) as i64, m, doy - (153 * mp + 2) / 5 + 1)
 }
 
 /// At most two facts. `complete` is false when only the latest commits are known;
@@ -74,8 +109,16 @@ mod tests {
 
     fn commits(list: &[(&str, &str, &str)]) -> Vec<Commit> {
         list.iter()
-            .map(|(d, a, t)| Commit { day: d.to_string(), author: a.to_string(), title: t.to_string() })
+            .map(|(d, a, t)| Commit::new(a.to_string(), &format!("{d}T10:00:00Z"), t, 0).unwrap())
             .collect()
+    }
+
+    #[test]
+    fn commit_dates_and_subjects() {
+        let c = Commit::new("a".into(), "2024-02-29T23:59:30Z", "one\ntwo\n\nbody", 0).unwrap();
+        assert_eq!((c.day.as_str(), c.title.as_str(), c.at), ("2024-02-29", "one two", 1709251170));
+        assert_eq!(Commit::new("a".into(), "2024-02-29T23:59:30Z", "x", 30).unwrap().day, "2024-03-01");
+        assert!(Commit::new("a".into(), "yesterday", "x", 0).is_none());
     }
 
     #[test]
