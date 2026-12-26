@@ -2,9 +2,12 @@
 
 **Ta-da + sh.** A feed of short terminal demos of open source projects.
 A command types itself out with its output, and then you learn what the project
-is about and a thing or two about the people and commits behind it. The feed never ends.
+is about and a thing or two about the people and commits behind it. The feed never ends:
+new projects are found on GitHub while you watch.
 
 ![Tadash plays three terminal cards with a link to each project and facts about it](assets/demo.gif)
+
+<sub>Recorded with `tadash --offline`, which plays the built-in cards.</sub>
 
 Good small projects are hard to notice on GitHub. Tadash never shows stars and
 does not rank by them. At least two of every five cards are about little-known
@@ -45,7 +48,7 @@ cargo install --locked --git https://github.com/saromanov/tadash
 |---|---|
 | `tadash` | the feed; it goes on from where you left it |
 | `tadash --lang rust` | only projects in one language |
-| `tadash --offline` | no network, only the cards you already have |
+| `tadash --offline` | no network: the built-in cards and the ones already loaded |
 | `tadash collect --lang Go --limit 100` | find projects with no stars and make candidate cards |
 | `tadash collect --lang Go --known` | the same for well-known projects (1000+ stars) |
 | `tadash add owner/project` | make candidate cards from one repository |
@@ -63,24 +66,24 @@ Keys in the feed: `↓`/`j` next, `↑`/`k` back, `space` pause, `r` replay, `s`
   No LLM and no API keys.
 - `feed.rs` picks the next cards. It learns from what you save, open, replay, finish,
   skip and hide. Every fifth card ignores your interests.
-  Every fourth is a story: `git log` instead of the tool, because a project is not
-  only what it does.
+  Every fourth built-in card is a story: `git log` instead of the tool, because a project
+  is not only what it does.
 - `facts.rs` reads the commit history: how many people, the busiest day, the first commit.
-- `github.rs` finds new projects while you watch. When fewer than 25 unseen cards are left,
-  Tadash searches GitHub for projects with no stars, at most once a minute. **Nobody reviews
-  these cards**, and they say so. If nothing new turns up, the feed starts over from
-  the cards you saw longest ago.
+- `github.rs` finds projects with no stars in the background. The first card takes a few
+  seconds. After that Tadash keeps up to 100 cards you have not seen in `fresh.json`, so the
+  next start is instant. **Nobody reviews these cards**, and they say so. If the search
+  fails, the feed repeats the cards you saw longest ago.
 - `ui.rs` plays the demo, `store.rs` keeps everything on your machine in
   `$XDG_DATA_HOME/tadash` (usually `~/.local/share/tadash`). There is no telemetry.
 
 Tadash never runs code from the projects it shows and strips control characters
 from README text. The network is used by the feed, `collect` and `add`, and only to read public
 data from GitHub. `tadash --offline` keeps the feed off the network. Set `GITHUB_TOKEN` if you
-hit the GitHub rate limit.
+hit the GitHub rate limit; without it many cards have no facts.
 
 ## The built-in catalog
 
-`assets/cards.json` has 127 cards about 100 projects: 100 demos and 27 stories. 80 of them had no stars when collected on
+It is played by `tadash --offline`. `assets/cards.json` has 127 cards about 100 projects: 100 demos and 27 stories. 80 of them had no stars when collected on
 25 December 2026. Demos are quoted from the projects' READMEs, some are shortened,
 and they belong to their authors under the license named on each card (MIT or
 Apache-2.0). The tools were not run, so the output is as their authors
