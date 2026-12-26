@@ -178,7 +178,7 @@ impl Log<'_> {
         Some(Story {
             kind: "second thoughts",
             hook: self.say(&[
-                format!("Somebody changed their mind here {n} times"),
+                format!("Commits taken back here: {n}"),
                 format!("{n} steps back on the way forward"),
             ]),
             demo: demo(
@@ -245,7 +245,7 @@ impl Log<'_> {
         Some(Story {
             kind: "fixes",
             hook: self.say(&[
-                format!("{n} of the {of}{all} commits begin with the word “fix”"),
+                format!("{n} of the {of}{all} commits begin with “fix”"),
                 format!("Build, fix, repeat: {n} fixes in the {of}{all} commits"),
             ]),
             demo: demo(format!("{} | grep -ic '^fix'", self.git("--format=%s")), [n.to_string()].into_iter()),
