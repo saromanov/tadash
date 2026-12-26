@@ -36,7 +36,7 @@ Builds for Linux on ARM and Windows, along with `SHA256SUMS`, are on the
 builds are not signed, so the system may warn you if you download them with a browser.
 
 There is no ready-made build for Apple silicon Macs yet. There, or anywhere else with
-Rust 1.89 or newer, you can build Tadash yourself:
+Rust 1.99 or newer, you can build Tadash yourself:
 
 ```sh
 cargo install --locked --git https://github.com/saromanov/tadash

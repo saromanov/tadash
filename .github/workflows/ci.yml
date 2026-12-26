@@ -37,5 +37,5 @@ jobs:
         with:
           persist-credentials: false
       # Keep in step with rust-version in Cargo.toml.
-      - run: rustup toolchain install 1.89 --profile minimal
-      - run: cargo +1.89 check --locked
+      - run: rustup toolchain install 1.99 --profile minimal
+      - run: cargo +1.99 check --locked

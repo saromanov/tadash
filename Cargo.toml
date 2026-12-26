@@ -2,7 +2,7 @@
 name = "tadash"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.99"
 description = "A feed of short terminal demos: see what a tool does before you see its name"
 license = "MIT"
 repository = "https://github.com/saromanov/tadash"
