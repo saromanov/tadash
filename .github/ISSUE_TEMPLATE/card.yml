@@ -1,0 +1,17 @@
+name: A card about my project
+description: Change or remove a card
+body:
+  - type: input
+    id: project
+    attributes:
+      label: Project
+      placeholder: owner/project
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change?
+      description: New text, another demo, or "please remove it".
+    validations:
+      required: true
