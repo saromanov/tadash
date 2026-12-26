@@ -76,8 +76,9 @@ impl Log<'_> {
         if !self.complete || !self.commits.is_sorted_by(|a, b| a.at >= b.at) {
             return None;
         }
-        let (i, days) = (1..self.commits.len())
-            .map(|i| (i, (self.commits[i - 1].at - self.commits[i].at) / DAY))
+        let (i, days) = (1..)
+            .zip(self.commits.array_windows())
+            .map(|(i, [new, old])| (i, (new.at - old.at) / DAY))
             .max_by_key(|(_, d)| *d)
             .filter(|(_, d)| *d >= 180)?;
         // Lines after the last commit before the pause, from old to new.

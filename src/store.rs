@@ -41,7 +41,7 @@ impl State {
 
     /// Remembers the order of showings even when several happen within a second.
     pub fn mark_seen(&mut self, id: &str) {
-        let last = self.seen.values().max().map_or(0, |t| t + 1);
+        let last = self.seen.values().max().map_or_default(|t| t + 1);
         self.seen.insert(id.to_string(), now().max(last));
     }
 
@@ -60,7 +60,7 @@ impl State {
 }
 
 pub fn now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or_default(|d| d.as_secs())
 }
 
 pub struct Store {
