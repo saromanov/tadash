@@ -1,105 +1,148 @@
-# Tadash
+<div align="center">
 
-**Ta-da + sh.** A feed of short terminal demos of open source projects.
-A command types itself out with its output, and then you learn what the project
-is about and a thing or two about the people and commits behind it. The feed never ends:
-new projects are found on GitHub while you watch.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img alt="Tadash" src="assets/logo-light.svg" width="380">
+</picture>
 
-![Tadash plays three terminal cards with a link to each project and facts about it](assets/demo.gif)
+**An endless feed of small open source projects, right in your terminal**
 
-<sub>Recorded with `tadash --offline`, which plays the built-in cards.</sub>
+[![CI](https://github.com/saromanov/tadash/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saromanov/tadash/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/saromanov/tadash?color=2BB3C0)](https://github.com/saromanov/tadash/releases/latest)
+[![Rust 1.99+](https://img.shields.io/badge/rust-1.99%2B-2BB3C0)](Cargo.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2BB3C0)](LICENSE)
 
-Good small projects are hard to notice on GitHub. Tadash never shows stars and
-does not rank by them. At least two of every five cards are about little-known
-projects while there are any left to show.
+[Install](#install) •
+[Usage](#usage) •
+[How it works](#how-it-works) •
+[Privacy](#privacy-and-safety) •
+[Contributing](#contributing)
+
+<img alt="Tadash plays three cards: a tool that undoes rm -rf, a funny commit message and a guitar chord finder" src="assets/demo.gif" width="820">
+
+<sub>Real projects with no stars, found by the feed itself</sub>
+
+</div>
+
+**Ta-da + sh.** A command types itself out with its output. Then you learn what the project is
+about and a thing or two about the people and commits behind it. Like it? Save it. If not, go on
+to the next one: Tadash finds new projects on GitHub while you watch.
+
+## Why
+
+Good small projects are hard to notice on GitHub, because search and trending pages favour stars.
+Tadash never shows stars and does not rank by them.
+
+- **You see the tool at work first.** Every demo is a command with its output, quoted from the project's README.
+- **It never ends.** New projects load in the background, and the next start is instant.
+- **Not only code.** Some cards tell a story from `git log`: 2688 days of silence, a project that
+  lives on Sundays, a commit called “it works!!!”.
+- **It learns what you like**, on your machine only. Every fifth card ignores your interests.
+- **Variety.** Languages and topics are mixed, and similar cards are kept apart.
+- **One small binary.** No account, no API key, no LLM, no telemetry.
 
 ## Install
 
-Linux (x86_64):
+> [!NOTE]
+> The live feed is newer than `v0.1.0`. Until the next release, build from source to get it.
+
+**From source**, with Rust 1.99 or newer:
+
+```sh
+cargo install --locked --git https://github.com/saromanov/tadash
+```
+
+**Ready-made builds:**
+
+| System | Download |
+|---|---|
+| Linux x86_64 | [tadash-x86_64-unknown-linux-musl.tar.gz](https://github.com/saromanov/tadash/releases/latest/download/tadash-x86_64-unknown-linux-musl.tar.gz) |
+| Linux ARM64 | [tadash-aarch64-unknown-linux-musl.tar.gz](https://github.com/saromanov/tadash/releases/latest/download/tadash-aarch64-unknown-linux-musl.tar.gz) |
+| macOS Intel | [tadash-x86_64-apple-darwin.tar.gz](https://github.com/saromanov/tadash/releases/latest/download/tadash-x86_64-apple-darwin.tar.gz) |
+| Windows x86_64 | [tadash-x86_64-pc-windows-msvc.zip](https://github.com/saromanov/tadash/releases/latest/download/tadash-x86_64-pc-windows-msvc.zip) |
+| macOS Apple silicon | build from source for now |
+
+<details>
+<summary>Install a build with one command</summary>
+
+Linux x86_64:
 
 ```sh
 mkdir -p ~/.local/bin
 curl -fsSL https://github.com/saromanov/tadash/releases/latest/download/tadash-x86_64-unknown-linux-musl.tar.gz | tar -xz -C ~/.local/bin tadash
 ```
 
-macOS (Intel):
+macOS Intel:
 
 ```sh
 mkdir -p ~/.local/bin
 curl -fsSL https://github.com/saromanov/tadash/releases/latest/download/tadash-x86_64-apple-darwin.tar.gz | tar -xz -C ~/.local/bin tadash
 ```
 
-Make sure `~/.local/bin` is in your `PATH`, then run `tadash`.
+Make sure `~/.local/bin` is in your `PATH`. `SHA256SUMS` is on the
+[releases page](https://github.com/saromanov/tadash/releases/latest). The macOS and Windows builds
+are not signed, so the system may warn you if you download them with a browser.
 
-Builds for Linux on ARM and Windows, along with `SHA256SUMS`, are on the
-[releases page](https://github.com/saromanov/tadash/releases/latest). The macOS and Windows
-builds are not signed, so the system may warn you if you download them with a browser.
+</details>
 
-There is no ready-made build for Apple silicon Macs yet. There, or anywhere else with
-Rust 1.99 or newer, you can build Tadash yourself:
+## Usage
 
 ```sh
-cargo install --locked --git https://github.com/saromanov/tadash
+tadash               # the feed; it goes on from where you left it
+tadash --lang rust   # only projects in one language
+tadash --offline     # no network: the built-in cards and the ones already loaded
+tadash saved         # list saved projects
+tadash stats         # your interests and the number of cards
 ```
 
-## Commands
+| Key | Action | Key | Action |
+|---|---|---|---|
+| <kbd>↓</kbd> <kbd>j</kbd> | next card | <kbd>x</kbd> | not for me |
+| <kbd>↑</kbd> <kbd>k</kbd> | previous card | <kbd>o</kbd> | open on GitHub |
+| <kbd>space</kbd> | pause | <kbd>Tab</kbd> | saved projects |
+| <kbd>r</kbd> | replay | <kbd>?</kbd> | help |
+| <kbd>s</kbd> | save | <kbd>q</kbd> | quit |
+
+<details>
+<summary>Make your own cards</summary>
 
 | Command | What it does |
 |---|---|
-| `tadash` | the feed; it goes on from where you left it |
-| `tadash --lang rust` | only projects in one language |
-| `tadash --offline` | no network: the built-in cards and the ones already loaded |
+| `tadash add owner/project` | make candidate cards from one repository |
 | `tadash collect --lang Go --limit 100` | find projects with no stars and make candidate cards |
 | `tadash collect --lang Go --known` | the same for well-known projects (1000+ stars) |
-| `tadash add owner/project` | make candidate cards from one repository |
-| `tadash review` | `y` accept, `n` reject, `e` rewrite the hook |
-| `tadash saved` | list saved projects |
-| `tadash stats` | your interests and the catalog size |
+| `tadash review` | <kbd>y</kbd> accept, <kbd>n</kbd> reject, <kbd>e</kbd> rewrite the hook |
 
-Keys in the feed: `↓`/`j` next, `↑`/`k` back, `space` pause, `r` replay, `s` save,
-`x` not for me, `o` open on GitHub, `Tab` saved, `?` help, `q` quit.
+</details>
 
 ## How it works
 
-- `readme.rs` looks in a README for a command together with its output and scores it
-  from 0 to 100. Setup steps, help screens and output of other tools are skipped.
-  No LLM and no API keys.
-- `feed.rs` picks the next cards. It learns from what you save, open, replay, finish,
-  skip and hide. Every fifth card ignores your interests.
-  It mixes languages and keeps cards of one project, tools for AI agents and stories of one
-  kind apart.
-  Up to every fourth card is a story: `git log` instead of the tool, because a project
-  is not only what it does.
-- `story.rs` looks for stories in the commits of found projects: a year of silence, a whole
-  project written in three hours, a project that lives on Sundays, a commit called “it works!!!”. The commands are real:
-  run them in the repository and you get the same output, until new commits arrive.
-- `facts.rs` reads the commit history: how many people, the busiest day, the first commit.
-- `github.rs` finds projects with no stars in the background, in three languages and topics
-  at a time. The first card takes a few
-  seconds. After that Tadash keeps up to 100 cards you have not seen in `fresh.json`, so the
-  next start is instant. **Nobody reviews these cards**, and they say so. If the search
-  fails or finds nothing new, the feed repeats the cards you saw longest ago.
-- `ui.rs` plays the demo, `store.rs` keeps everything on your machine in
-  `$XDG_DATA_HOME/tadash` (usually `~/.local/share/tadash`). There is no telemetry.
+1. **Search.** Tadash looks for projects with no stars, in three languages and topics at a time.
+2. **Read.** It finds a command with its output in the README and scores it from 0 to 100. Setup steps
+   and help screens are skipped.
+3. **Look into the history.** Commits give facts, and sometimes a story. The `git log` commands on
+   the cards are real: you can run them yourself.
+4. **Pick.** The feed chooses the next card from up to 100 waiting ones.
 
-Tadash never runs code from the projects it shows and strips control characters
-from README text. The network is used by the feed, `collect` and `add`, and only to read public
-data from GitHub. `tadash --offline` keeps the feed off the network. Set `GITHUB_TOKEN` if you
-hit the GitHub rate limit; without it many cards have no facts.
+Set `GITHUB_TOKEN` if you hit the GitHub rate limit; without it many cards have no facts.
+More in [How it works](docs/how-it-works.md) and [The built-in catalog](docs/catalog.md).
 
-## The built-in catalog
+## Privacy and safety
 
-It is played by `tadash --offline`. `assets/cards.json` has 127 cards about 100 projects: 100 demos and 27 stories. 80 of them had no stars when collected on
-25 December 2026. Demos are quoted from the projects' READMEs, some are shortened,
-and they belong to their authors under the license named on each card (MIT or
-Apache-2.0). The tools were not run, so the output is as their authors
-documented it. The hooks were written with Claude.
+- Everything stays on your machine, in `$XDG_DATA_HOME/tadash` (usually `~/.local/share/tadash`).
+- The network is used only to read public data from GitHub. `tadash --offline` keeps the feed off it.
+- Tadash never runs code from the projects it shows and strips control characters from their text.
+- **Nobody reviews the cards the feed finds**, and they say so. Look at a project before you install it.
 
-Stories and facts come from the real commit history, read on the same day. Numbers may have
-changed since then.
+## Contributing
 
-Is your project here and you want it changed or removed? Please open an issue.
+Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+Is your project here and you want its card changed or removed?
+[Open an issue](https://github.com/saromanov/tadash/issues/new?template=card.yml).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Demos belong to their authors, under the license named on each card.
+Built with [Ratatui](https://ratatui.rs).
