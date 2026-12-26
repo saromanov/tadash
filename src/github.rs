@@ -113,16 +113,18 @@ impl GitHub {
         Ok(None)
     }
 
-    /// The latest commits, at most 100, from new to old.
-    fn commits(&self, repo: &str) -> Result<Vec<Commit>> {
+    /// The latest commits, at most 100, from new to old, and whether that is all of them.
+    fn commits(&self, repo: &str) -> Result<(Vec<Commit>, bool)> {
         let list: Vec<CommitItem> = self.api(&format!("/repos/{repo}/commits"), &[("per_page", "100")])?;
-        Ok(list
+        let complete = list.len() < 100;
+        let log = list
             .into_iter()
             .filter_map(|c| {
                 let a = c.commit.author?;
                 Commit::new(a.name, &a.date, &c.commit.message, 0)
             })
-            .collect())
+            .collect();
+        Ok((log, complete))
     }
 
     /// Finds new cards for the feed and sends each one as soon as it is ready:
@@ -151,8 +153,7 @@ impl GitHub {
                         // A card without facts is still a good card. Once the limit is reached, stop asking.
                         if !limited.load(Ordering::Relaxed) {
                             match self.commits(&c.repo) {
-                                Ok(log) => {
-                                    let complete = log.len() < 100;
+                                Ok((log, complete)) => {
                                     c.facts = facts(&log, complete);
                                     if let Some(s) = story(&c.repo, &log, complete) {
                                         let mut topics = c.topics.clone();

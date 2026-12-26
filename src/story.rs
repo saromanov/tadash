@@ -153,7 +153,7 @@ impl Log<'_> {
                 format!("{n} of the {of}{all} commits here say the same thing: “{title}”"),
                 format!("“{title}”, and so {n} times out of the {of}{all} commits"),
             ]),
-            demo: counted(self.git("--format=%s"), &top),
+            demo: counted(self.git("--format=%s"), &top)?,
         })
     }
 
@@ -193,7 +193,7 @@ impl Log<'_> {
                 format!("One day here had {n} commits"),
                 format!("{n} commits between two midnights"),
             ]),
-            demo: counted(format!("TZ=UTC {}", self.git("--date=short-local --format=%ad")), &top),
+            demo: counted(format!("TZ=UTC {}", self.git("--date=short-local --format=%ad")), &top)?,
         })
     }
 }
@@ -217,16 +217,17 @@ fn ranked<'a>(values: impl Iterator<Item = &'a str>) -> Vec<(&'a str, usize)> {
 }
 
 /// `sort | uniq -c | sort -rn`. The order of equal counts depends on the system,
-/// so the list stops before them.
-fn counted(cmd: String, top: &[(&str, usize)]) -> Vec<String> {
+/// so the list stops before them. None if already the first place is shared.
+fn counted(cmd: String, top: &[(&str, usize)]) -> Option<Vec<String>> {
     let n = (0..top.len().min(5))
         .take_while(|&i| top.get(i + 1).is_none_or(|next| next.1 < top[i].1))
-        .count()
-        .max(1);
-    demo(
-        format!("{cmd} | sort | uniq -c | sort -rn | head -{n}"),
-        top.iter().take(n).map(|(v, k)| format!("{k:7} {v}")),
-    )
+        .count();
+    (n > 0).then(|| {
+        demo(
+            format!("{cmd} | sort | uniq -c | sort -rn | head -{n}"),
+            top.iter().take(n).map(|(v, k)| format!("{k:7} {v}")),
+        )
+    })
 }
 
 /// The same rule as in `grep -iw`.
@@ -285,9 +286,10 @@ mod tests {
     #[test]
     fn counts_stop_before_a_tie() {
         let top = ranked("x x x x y y z w".split(' '));
-        assert_eq!(counted("cmd".into(), &top), [
+        assert_eq!(counted("cmd".into(), &top).unwrap(), [
             "$ cmd | sort | uniq -c | sort -rn | head -2", "      4 x", "      2 y",
         ]);
+        assert!(counted("cmd".into(), &ranked("a a b b".split(' '))).is_none());
     }
 
     #[test]
