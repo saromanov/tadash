@@ -2,6 +2,15 @@
 use crate::card::{Card, hash};
 use crate::store::State;
 
+/// A card with everything about it that stays the same while a pack is picked.
+struct Candidate<'a> {
+    card: &'a Card,
+    id: String,
+    seen: bool,
+    affinity: f32,
+    jitter: f32,
+}
+
 /// At least two of every five cards are about little-known projects,
 /// every fifth is picked regardless of interests, and every fourth is a story.
 /// `before` are the cards shown just before these ones, from old to new.
@@ -15,45 +24,53 @@ pub fn pick(
         .filter(|(_, id)| !st.hidden.contains(id))
         .collect();
     // Unseen cards first. If there are too few, add the ones seen longest ago.
-    pool.sort_by_key(|(_, id)| (st.seen.get(id).copied(), hash(&format!("{id}{seed}"))));
+    pool.sort_by_cached_key(|(_, id)| (st.seen.get(id).copied(), hash(&format!("{id}{seed}"))));
     let fresh = pool.iter().filter(|(_, id)| !st.seen.contains_key(id)).count();
     pool.truncate(fresh.max(n));
+    let mut pool: Vec<Candidate> = pool
+        .into_iter()
+        .map(|(card, id)| Candidate {
+            card,
+            seen: st.seen.contains_key(&id),
+            affinity: affinity(card, st),
+            jitter: (hash(&format!("{seed}{id}")) % 1000) as f32 / 1000.0,
+            id,
+        })
+        .collect();
 
-    let mut out: Vec<(&Card, String)> = Vec::new();
+    let mut out: Vec<Candidate> = Vec::new();
     while out.len() < n && !pool.is_empty() {
         let k = out.len();
-        let small = out.iter().filter(|(c, _)| !c.known).count();
+        let small = out.iter().filter(|c| !c.card.known).count();
         let need_small = small * 5 < (k + 1) * 2;
         let explore = k % 5 == 4;
-        let shown: Vec<&Card> = before.iter().copied().chain(out.iter().map(|(c, _)| *c)).collect();
+        let shown: Vec<&Card> = before.iter().copied().chain(out.iter().map(|c| c.card)).collect();
         // The first story comes third, then three other cards follow each one.
         let story = shown.len() >= 2 && !shown.iter().rev().take(3).any(|c| c.is_story());
-        let rank = |c: &Card, id: &str| {
-            let mut s = 0.0;
+        let last = shown.last_chunk::<2>();
+        let rank = |p: &Candidate| {
+            let (c, mut s) = (p.card, 0.0);
             if need_small && !c.known {
                 s += 100.0;
             }
             s += if c.is_story() == story { 0.0 } else { -50.0 };
-            let last: Vec<&Card> = shown.iter().rev().take(2).copied().collect();
-            if lang.is_none() && last.len() == 2 && last.iter().all(|l| l.lang == c.lang) {
+            if lang.is_none() && last.is_some_and(|l| l.iter().all(|l| l.lang == c.lang)) {
                 s -= 20.0;
             }
             if shown.iter().rev().take(5).any(|l| l.repo == c.repo) {
                 s -= 40.0;
             }
-            if st.seen.contains_key(id) {
+            if p.seen {
                 s -= 1000.0;
             }
-            let jitter = (hash(&format!("{seed}{id}")) % 1000) as f32 / 1000.0;
-            s + jitter + c.quality as f32 / 200.0 + if explore { 0.0 } else { 2.0 * affinity(c, st) }
+            s + p.jitter + c.quality as f32 / 200.0 + if explore { 0.0 } else { 2.0 * p.affinity }
         };
-        let best = (0..pool.len())
-            .max_by(|&a, &b| rank(pool[a].0, &pool[a].1).total_cmp(&rank(pool[b].0, &pool[b].1)))
-            .unwrap();
+        let ranks = pool.iter().map(rank).enumerate();
+        let (best, _) = ranks.max_by(|(_, a), (_, b)| a.total_cmp(b)).unwrap();
         let chosen = pool.swap_remove(best);
         out.push(chosen);
     }
-    out.into_iter().map(|(_, id)| id).collect()
+    out.into_iter().map(|c| c.id).collect()
 }
 
 /// Match with the interests, from -1 to 1.

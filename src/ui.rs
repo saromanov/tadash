@@ -24,7 +24,7 @@ const LOW: usize = 20;
 const RESERVE: usize = 100;
 /// GitHub allows 10 searches a minute without a token.
 const PAUSE: Duration = Duration::from_secs(8);
-const RETRY: Duration = Duration::from_secs(60);
+const RETRY: Duration = Duration::from_mins(1);
 /// A pause while the reserve is filled: there is no hurry then.
 const CALM: Duration = Duration::from_secs(30);
 const LANGS: [&str; 8] = ["Rust", "Go", "Python", "TypeScript", "C", "Shell", "JavaScript", "Zig"];
@@ -236,9 +236,10 @@ impl App {
         self.lang.as_ref().is_none_or(|l| c.lang.eq_ignore_ascii_case(l))
     }
 
+    /// Unseen cards, counted up to `RESERVE`: this runs on every frame.
     fn unseen(&self) -> usize {
         self.list.iter().filter(|c| self.matches(c)).map(Card::id)
-            .filter(|id| !self.state.seen.contains_key(id) && !self.state.hidden.contains(id)).count()
+            .filter(|id| !self.state.seen.contains_key(id) && !self.state.hidden.contains(id)).take(RESERVE).count()
     }
 
     /// Adds a card found while the feed is running.
