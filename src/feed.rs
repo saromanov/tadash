@@ -4,7 +4,10 @@ use crate::store::State;
 
 /// At least two of every five cards are about little-known projects,
 /// every fifth is picked regardless of interests, and every fourth is a story.
-pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>) -> Vec<String> {
+/// `before` are the cards shown just before these ones, from old to new.
+pub fn pick(
+    cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>, before: &[&Card],
+) -> Vec<String> {
     let mut pool: Vec<(&Card, String)> = cards
         .iter()
         .filter(|c| lang.is_none_or(|l| c.lang.eq_ignore_ascii_case(l)))
@@ -22,18 +25,20 @@ pub fn pick(cards: &[Card], st: &State, n: usize, seed: u64, lang: Option<&str>)
         let small = out.iter().filter(|(c, _)| !c.known).count();
         let need_small = small * 5 < (k + 1) * 2;
         let explore = k % 5 == 4;
-        let story = k % 4 == 2;
+        let shown: Vec<&Card> = before.iter().copied().chain(out.iter().map(|(c, _)| *c)).collect();
+        // The first story comes third, then three other cards follow each one.
+        let story = shown.len() >= 2 && !shown.iter().rev().take(3).any(|c| c.is_story());
         let rank = |c: &Card, id: &str| {
             let mut s = 0.0;
             if need_small && !c.known {
                 s += 100.0;
             }
             s += if c.is_story() == story { 0.0 } else { -50.0 };
-            let last: Vec<&Card> = out.iter().rev().take(2).map(|(c, _)| *c).collect();
+            let last: Vec<&Card> = shown.iter().rev().take(2).copied().collect();
             if lang.is_none() && last.len() == 2 && last.iter().all(|l| l.lang == c.lang) {
                 s -= 20.0;
             }
-            if last.first().is_some_and(|l| l.repo == c.repo) {
+            if shown.iter().rev().take(5).any(|l| l.repo == c.repo) {
                 s -= 40.0;
             }
             if st.seen.contains_key(id) {
@@ -77,7 +82,7 @@ mod tests {
     fn small_projects_get_their_share() {
         let cards = deck(); // only 5 of 40 are little-known
         for seed in 0..50 {
-            let p = pick(&cards, &State::default(), 10, seed, None);
+            let p = pick(&cards, &State::default(), 10, seed, None, &[]);
             assert_eq!(p.len(), 10);
             let small = cards.iter().filter(|c| !c.known && p.contains(&c.id())).count();
             assert!(small >= 4, "seed {seed}: {small}");
@@ -91,7 +96,7 @@ mod tests {
             c.topics = vec!["story".into()];
         }
         for seed in 0..50 {
-            for (k, id) in pick(&cards, &State::default(), 10, seed, None).iter().enumerate() {
+            for (k, id) in pick(&cards, &State::default(), 10, seed, None, &[]).iter().enumerate() {
                 let c = cards.iter().find(|c| c.id() == *id).unwrap();
                 assert_eq!(c.is_story(), k % 4 == 2, "seed {seed}, card {k}");
             }
@@ -99,11 +104,21 @@ mod tests {
     }
 
     #[test]
+    fn remembers_what_was_shown_before() {
+        let mut cards = deck();
+        cards[8].topics = vec!["story".into()];
+        let id = cards[8].id();
+        let first = |before: &[&Card]| pick(&cards, &State::default(), 1, 1, None, before).remove(0);
+        assert_eq!(first(&[&cards[3], &cards[5]]), id);
+        assert_ne!(first(&[&cards[8], &cards[3], &cards[5]]), id);
+    }
+
+    #[test]
     fn interests_change_the_feed() {
         let cards = deck();
         let mut st = State::default();
         let rust = |st: &State| -> usize {
-            (0..50).map(|s| pick(&cards, st, 10, s, None).iter()
+            (0..50).map(|s| pick(&cards, st, 10, s, None, &[]).iter()
                 .filter(|id| cards.iter().any(|c| c.id() == **id && c.lang == "Rust")).count()).sum()
         };
         let before = rust(&st);
@@ -115,14 +130,14 @@ mod tests {
     fn unseen_first_hidden_never() {
         let cards = deck();
         let mut st = State::default();
-        let first = pick(&cards, &st, 10, 1, None);
+        let first = pick(&cards, &st, 10, 1, None, &[]);
         for id in &first {
             st.seen.insert(id.clone(), 1);
         }
-        let second = pick(&cards, &st, 10, 1, None);
+        let second = pick(&cards, &st, 10, 1, None, &[]);
         assert!(second.iter().all(|id| !first.contains(id)));
         st.hidden.extend(cards.iter().take(35).map(Card::id));
-        let rest = pick(&cards, &st, 10, 1, None);
+        let rest = pick(&cards, &st, 10, 1, None, &[]);
         assert_eq!(rest.len(), 5);
         assert!(rest.iter().all(|id| !st.hidden.contains(id)));
     }
@@ -130,7 +145,7 @@ mod tests {
     #[test]
     fn language_filter() {
         let cards = deck();
-        let p = pick(&cards, &State::default(), 5, 1, Some("rust"));
+        let p = pick(&cards, &State::default(), 5, 1, Some("rust"), &[]);
         assert!(p.iter().all(|id| cards.iter().any(|c| c.id() == *id && c.lang == "Rust")));
     }
 }
