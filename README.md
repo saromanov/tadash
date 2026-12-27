@@ -1,16 +1,16 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-  <img alt="Tadash" src="assets/logo-light.svg" width="380">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saromanov/tadash/main/assets/logo-dark.svg">
+  <img alt="Tadash" src="https://raw.githubusercontent.com/saromanov/tadash/main/assets/logo-light.svg" width="380">
 </picture>
 
 **An endless feed of small open source projects, right in your terminal**
 
 [![CI](https://github.com/saromanov/tadash/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saromanov/tadash/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/saromanov/tadash?color=2BB3C0)](https://github.com/saromanov/tadash/releases/latest)
-[![Rust 1.99+](https://img.shields.io/badge/rust-1.99%2B-2BB3C0)](Cargo.toml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2BB3C0)](LICENSE)
+[![Rust 1.99+](https://img.shields.io/badge/rust-1.99%2B-2BB3C0)](https://github.com/saromanov/tadash/blob/main/Cargo.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2BB3C0)](https://github.com/saromanov/tadash/blob/main/LICENSE)
 
 [Install](#install) •
 [Usage](#usage) •
@@ -18,7 +18,7 @@
 [Privacy](#privacy-and-safety) •
 [Contributing](#contributing)
 
-<img alt="Tadash plays three cards: a tool that undoes rm -rf, a funny commit message and a guitar chord finder" src="assets/demo.gif" width="820">
+<img alt="Tadash plays three cards: a tool that undoes rm -rf, a funny commit message and a guitar chord finder" src="https://raw.githubusercontent.com/saromanov/tadash/main/assets/demo.gif" width="820">
 
 <sub>Real projects with no stars, found by the feed itself</sub>
 
@@ -43,7 +43,13 @@ Tadash never shows stars and does not rank by them.
 
 ## Install
 
-**From source**, with Rust 1.99 or newer:
+**From [crates.io](https://crates.io/crates/tadash)** with Rust 1.99 or newer:
+
+```sh
+cargo install tadash --locked
+```
+
+**From the latest GitHub sources:**
 
 ```sh
 cargo install --locked --git https://github.com/saromanov/tadash
@@ -132,7 +138,7 @@ and reject `--offline`.
 4. **Pick.** The feed chooses the next card from up to 100 waiting ones.
 
 Set `GITHUB_TOKEN` if you hit the GitHub rate limit; without it many cards have no facts.
-More in [How it works](docs/how-it-works.md) and [The built-in catalog](docs/catalog.md).
+More in [How it works](https://github.com/saromanov/tadash/blob/main/docs/how-it-works.md) and [The built-in catalog](https://github.com/saromanov/tadash/blob/main/docs/catalog.md).
 
 ## Privacy and safety
 
@@ -143,13 +149,13 @@ More in [How it works](docs/how-it-works.md) and [The built-in catalog](docs/cat
 
 ## Contributing
 
-Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
-Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](https://github.com/saromanov/tadash/blob/main/CONTRIBUTING.md).
+Changes are listed in [CHANGELOG.md](https://github.com/saromanov/tadash/blob/main/CHANGELOG.md).
 
 Is your project here and you want its card changed or removed?
 [Open an issue](https://github.com/saromanov/tadash/issues/new?template=card.yml).
 
 ## License
 
-[MIT](LICENSE). Demos belong to their authors, under the license named on each card.
+[MIT](https://github.com/saromanov/tadash/blob/main/LICENSE). Demos belong to their authors, under the license named on each card.
 Built with [Ratatui](https://ratatui.rs).
