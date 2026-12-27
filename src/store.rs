@@ -79,6 +79,20 @@ impl Store {
         Ok(Self { dir })
     }
 
+    /// Hold this handle for the entire read-modify-write session.
+    pub fn lock_writer(&self) -> Result<std::fs::File> {
+        let lock = std::fs::File::options().create(true).truncate(false)
+            .read(true).write(true).open(self.dir.join("writer.lock"))?;
+        match lock.try_lock() {
+            Ok(()) => Ok(lock),
+            Err(std::fs::TryLockError::WouldBlock) => anyhow::bail!(
+                "another tadash session is using {}. Close it or choose a different XDG_DATA_HOME",
+                self.dir.display()
+            ),
+            Err(e) => Err(e.into()),
+        }
+    }
+
     /// A missing file gives the default. A broken file is an error, so that
     /// user data is never overwritten with an empty state.
     fn load<T: DeserializeOwned + Default>(&self, name: &str) -> Result<T> {

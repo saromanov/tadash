@@ -111,10 +111,18 @@ fn style_line(s: String, full: &str) -> Line<'static> {
 }
 
 /// The terminal frame. When there are more lines than space, the bottom is shown.
-fn draw_demo(f: &mut Frame, area: Rect, card: &Card, t: f32) {
+fn draw_demo(f: &mut Frame, area: Rect, card: &Card, t: f32, from: usize) {
     let play = Playback::new(&card.demo);
     let block = Block::bordered().border_type(BorderType::Rounded).border_style(Color::DarkGray);
     let inner = block.inner(area);
+    if t >= play.total {
+        let lines = card.demo.iter().skip(from).map(|l| style_line(l.clone(), l)).collect::<Vec<_>>();
+        f.render_widget(block, area);
+        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), Rect {
+            x: inner.x + 1, width: inner.width.saturating_sub(2), ..inner
+        });
+        return;
+    }
     let width = inner.width.saturating_sub(2) as usize;
     let mut lines = Vec::new();
     for (i, l) in card.demo.iter().enumerate() {
@@ -148,7 +156,7 @@ fn wrapped_height(s: &str, width: u16) -> u16 {
 /// Shortcuts must keep working on a Russian keyboard layout.
 fn latin(c: char) -> char {
     let c = c.to_lowercase().next().unwrap_or(c);
-    let (ru, en) = ("йукенщывфолдячсмть", "qertyosdajklzxcvnm");
+    let (ru, en) = ("йукенщывфолдячсмтьг", "qertyosdajklzxcvnmu");
     // й→q у→e к→r е→t н→y щ→o ы→s в→d ф→a о→j л→k д→l я→z ч→x с→c м→v т→n ь→m
     ru.chars().position(|r| r == c).and_then(|i| en.chars().nth(i)).unwrap_or(c)
 }
@@ -175,6 +183,11 @@ struct Counted {
     replay: bool,
 }
 
+struct HiddenCard {
+    id: String,
+    weights: Vec<(String, Option<f32>)>,
+}
+
 pub struct App {
     cards: HashMap<String, Card>,
     list: Vec<Card>,
@@ -191,6 +204,9 @@ pub struct App {
     loading: bool,
     error: String,
     counted: Counted,
+    from: usize,
+    feed_resume: Option<(f32, bool, Counted, usize)>,
+    undo: Option<HiddenCard>,
     quit: bool,
 }
 
@@ -200,13 +216,14 @@ impl App {
         let mut app = Self {
             cards, list, pack: Pack::default(), state, lang,
             screen: Screen::Feed, sel: 0, t: 0.0, paused: false, help: false,
-            note: String::new(), loading, error: String::new(), counted: Counted::default(), quit: false,
+            note: String::new(), loading, error: String::new(), counted: Counted::default(),
+            from: 0, feed_resume: None, undo: None, quit: false,
         };
         if app.lang.is_none() {
             app.pack = app.state.pack.clone();
             // Cards may have disappeared since the last run.
             let old = std::mem::take(&mut app.pack.ids);
-            let known = |i: &String| app.cards.contains_key(i);
+            let known = |i: &String| app.cards.contains_key(i) && !app.state.hidden.contains(i);
             app.pack.pos = old.iter().take(app.pack.pos).filter(|i| known(i)).count();
             app.pack.ids = old.into_iter().filter(|i| known(i)).collect();
         }
@@ -226,6 +243,17 @@ impl App {
         let mut more = feed::pick(&self.list, &self.state, AHEAD, seed, self.lang.as_deref(), &before);
         if self.loading {
             more.retain(|id| !self.state.seen.contains_key(id));
+        }
+        // Keep browsing while the first search is slow or returns nothing.
+        // Built-ins live in cards, outside the live reserve counted by unseen().
+        if (more.is_empty() || (more.len() == 1 && more.first() == self.pack.ids.last()))
+            && self.cards.len() > self.list.len()
+            && let Some((id, _)) = self.cards.iter()
+                .filter(|(id, c)| self.matches(c) && !c.is_story()
+                    && !self.state.hidden.contains(*id) && !self.state.seen.contains_key(*id))
+                .max_by_key(|(id, c)| (c.quality, std::cmp::Reverse(c.demo.len()), *id))
+        {
+            more = vec![id.clone()];
         }
         if more.len() > 1 && more.first() == self.pack.ids.last() {
             more.rotate_left(1);
@@ -277,6 +305,7 @@ impl App {
     /// Start showing the current card.
     fn start(&mut self) {
         self.t = 0.0;
+        self.from = 0;
         self.paused = false;
         self.counted = Counted::default();
         if self.screen == Screen::Feed {
@@ -347,6 +376,17 @@ impl App {
         }
     }
 
+    fn resume_feed(&mut self) {
+        self.screen = Screen::Feed;
+        if let Some((t, paused, counted, from)) = self.feed_resume.take() {
+            self.t = t;
+            self.paused = paused;
+            self.counted = counted;
+            self.from = from;
+        }
+        self.refill();
+    }
+
     pub fn key(&mut self, k: KeyEvent) {
         self.note.clear();
         if is_quit(&k) {
@@ -361,18 +401,42 @@ impl App {
             KeyCode::Char(c) => KeyCode::Char(latin(c)),
             c => c,
         };
+        let undo = self.undo.take();
         match code {
+            KeyCode::Char('u') if self.screen == Screen::Feed => {
+                if let Some(hidden) = undo {
+                    self.state.hidden.remove(&hidden.id);
+                    for (tag, old) in hidden.weights {
+                        if let Some(w) = old {
+                            self.state.interests.insert(tag, w);
+                        } else {
+                            self.state.interests.remove(&tag);
+                        }
+                    }
+                    self.pack.ids.insert(self.pack.pos, hidden.id);
+                    self.start();
+                }
+            }
             KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('?') => self.help = true,
-            KeyCode::Tab => {
-                self.screen = if self.screen == Screen::Feed { Screen::Saved } else { Screen::Feed };
+            KeyCode::Tab if self.screen == Screen::Feed => {
+                self.feed_resume = Some((self.t, self.paused, std::mem::take(&mut self.counted), self.from));
+                self.screen = Screen::Saved;
                 self.sel = 0;
-                self.start();
             }
+            KeyCode::Tab => self.resume_feed(),
             KeyCode::Esc if self.screen == Screen::SavedCard => self.screen = Screen::Saved,
-            KeyCode::Esc if self.screen == Screen::Saved => {
-                self.screen = Screen::Feed;
-                self.start();
+            KeyCode::Esc if self.screen == Screen::Saved => self.resume_feed(),
+            KeyCode::Enter | KeyCode::PageUp | KeyCode::PageDown if self.screen != Screen::Saved => {
+                self.from = match code {
+                    KeyCode::PageDown => (self.from + 1).min(self.current().map_or(0, |c| c.demo.len().saturating_sub(1))),
+                    KeyCode::PageUp => self.from.saturating_sub(1),
+                    _ => 0,
+                };
+                if let Some(c) = self.current() {
+                    self.t = Playback::new(&c.demo).total;
+                    self.paused = false;
+                }
             }
             KeyCode::Enter if self.screen == Screen::Saved && !self.saved().is_empty() => {
                 self.screen = Screen::SavedCard;
@@ -399,6 +463,7 @@ impl App {
                         self.counted.replay = true;
                         self.state.signal(&c, 1.0);
                     }
+                    self.from = 0;
                     self.t = 0.0;
                     self.paused = false;
                 }
@@ -410,10 +475,19 @@ impl App {
             }
             KeyCode::Char('x') if self.screen == Screen::Feed => {
                 if let Some(c) = self.current() {
-                    self.state.hidden.insert(c.id());
-                    self.state.signal(&c, -3.0);
-                    self.note = "Hidden. You will see less like this".into();
-                    self.pack.pos += 1;
+                    let id = c.id();
+                    if self.state.hidden.insert(id.clone()) {
+                        let weights = c.tags().into_iter().map(|tag| {
+                            let old = self.state.interests.get(&tag).copied();
+                            (tag, old)
+                        }).collect();
+                        self.undo = Some(HiddenCard { id: id.clone(), weights });
+                        self.state.signal(&c, -3.0);
+                    }
+                    self.note = "Hidden. Press u to undo".into();
+                    let earlier = self.pack.ids[..self.pack.pos].iter().filter(|i| **i == id).count();
+                    self.pack.ids.retain(|i| *i != id);
+                    self.pack.pos -= earlier;
                     self.start();
                 }
             }
@@ -439,9 +513,9 @@ impl App {
         let keys = match self.screen {
             _ if self.help => "any key  close",
             Screen::Saved => "↑↓ select   Enter watch   s remove   o GitHub   Tab feed   q quit",
-            Screen::SavedCard => "↑↓ browse   r replay   s remove   o GitHub   Esc list   q quit",
+            Screen::SavedCard => "↑↓ browse   Enter reveal   r replay   s remove   o GitHub   Esc list   q quit",
             Screen::Feed if self.current().is_none() => "Tab saved   q quit",
-            Screen::Feed => "↓ next   ↑ back   s save   x not for me   o GitHub   Tab saved   ? all keys",
+            Screen::Feed => "↓ next  ↑ back  Enter reveal  s save  x hide  o GitHub  Tab saved  ? help",
         };
         let line = if self.note.is_empty() {
             Line::from(keys).dark_gray()
@@ -470,7 +544,13 @@ impl App {
         let info = self.info(c);
         // The demo keeps at least eight lines; the text below gets the rest.
         let free = area.height.saturating_sub(hook_h + 3);
-        let want = c.demo.len() as u16 + 2;
+        let want = if self.done(c) {
+            let width = area.width.saturating_sub(4).max(1) as usize;
+            c.demo.iter().map(|l| unicode_width::UnicodeWidthStr::width(l.as_str())
+                .div_ceil(width).max(1)).sum::<usize>().min(free as usize) as u16 + 2
+        } else {
+            c.demo.len() as u16 + 2
+        };
         let info_h = info.iter().map(|l| wrapped_height(&l.to_string(), area.width)).sum::<u16>()
             .min(free.saturating_sub(want.min(10))).max(1);
         let demo_h = want.min(free.saturating_sub(info_h)).max(3);
@@ -481,7 +561,7 @@ impl App {
         let star = if self.state.saved.contains(&c.id()) { "♥ " } else { "" };
         let title = Line::from(vec![Span::from(star).red(), Span::from(c.hook.as_str()).bold()]);
         f.render_widget(Paragraph::new(title).wrap(Wrap { trim: true }), hook);
-        draw_demo(f, demo, c, self.t);
+        draw_demo(f, demo, c, self.t, self.from);
 
         let total = Playback::new(&c.demo).total;
         let w = bar.width as usize;
@@ -564,6 +644,8 @@ fn pad(r: Rect) -> Rect {
 fn draw_help(f: &mut Frame, area: Rect) {
     let rows = [
         ("↓ j", "next card"), ("↑ k", "previous card"),
+        ("u", "undo the last hide immediately"), ("PgUp/Dn", "scroll demo by one line"),
+        ("Enter", "reveal the demo and facts immediately"),
         ("space", "pause; at the end, next card"), ("r", "replay the demo"),
         ("s", "save or remove"), ("x", "not for me: hide and show less like this"),
         ("o", "open on GitHub"), ("Tab", "feed / saved"), ("q", "quit"),
@@ -672,14 +754,33 @@ impl Finder {
     }
 }
 
+/// Give a cold profile one matching demo while the first search runs.
+fn warm_start(list: &mut Vec<Card>, all: &[Card], state: &State, lang: Option<&str>) {
+    let eligible = |c: &Card| lang.is_none_or(|l| c.lang.eq_ignore_ascii_case(l))
+        && !state.hidden.contains(&c.id());
+    if list.iter().any(eligible) {
+        return;
+    }
+    if let Some(c) = all.iter().filter(|c| eligible(c) && !c.is_story())
+        .max_by_key(|c| (!state.seen.contains_key(&c.id()), c.quality, std::cmp::Reverse(c.demo.len())))
+    {
+        list.push(c.clone());
+    }
+}
+
 pub fn run(store: &Store, lang: Option<String>, offline: bool) -> Result<()> {
     let all = store.catalog()?;
-    let list = if offline { all.clone() } else { store.own()? };
-    let mut app = App::new(list, store.state()?, lang, !offline);
-    // Built-in cards are not in the feed, but saved ones must still open.
+    let state = store.state()?;
+    let mut list = if offline { all.clone() } else { store.own()? };
+    if !offline {
+        warm_start(&mut list, &all, &state, lang.as_deref());
+    }
+    let mut app = App::new(list, state, lang, !offline);
+    // Saved built-in cards must still open in the live feed.
     for c in all {
         app.cards.entry(c.id()).or_insert(c);
     }
+    app.refill();
     let mut finder = (!offline).then(|| Finder {
         rx: None, next: Instant::now(), next_calm: Instant::now(), tries: 0, got: 0, dry: false, failed: false,
     });
@@ -803,7 +904,7 @@ fn draw_review(f: &mut Frame, c: &Card, left: usize, edit: Option<&str>) {
         None => Line::from(c.hook.as_str()).bold(),
     };
     f.render_widget(Paragraph::new(title).wrap(Wrap { trim: true }), hook);
-    draw_demo(f, demo, c, f32::MAX);
+    draw_demo(f, demo, c, f32::MAX, 0);
     let info_text = vec![Line::from(format!("{}  ·  {}  ·  {}", c.repo, c.lang, c.license)).fg(ACCENT), Line::from(c.about.as_str())];
     f.render_widget(Paragraph::new(info_text).wrap(Wrap { trim: true }), info);
     let keys = if edit.is_some() { "Enter save hook   Esc cancel" }
@@ -848,6 +949,95 @@ mod tests {
         a.tick(20.0);
         let s = screen(&a, 80, 24);
         assert!(s.contains(&url) && s.contains("Sunday") && s.contains("finished"), "{s}");
+    }
+
+    #[test]
+    fn reveal_wraps_and_scrolls_then_replay_resets() {
+        let mut c = card(1);
+        c.demo.push(format!("{} final result", "a".repeat(75)));
+        let mut a = App::new(vec![c], State::default(), None, false);
+        press(&mut a, " ");
+        a.key(KeyCode::Enter.into());
+        let shown = screen(&a, 80, 24);
+        assert!(shown.contains("final result") && shown.contains("Sunday") && !a.paused, "{shown}");
+        a.key(KeyCode::PageDown.into());
+        assert!(!screen(&a, 80, 24).contains("tool1 run"));
+        a.key(KeyCode::PageUp.into());
+        assert!(screen(&a, 80, 24).contains("tool1 run"));
+        press(&mut a, "r");
+        assert!(!screen(&a, 80, 24).contains("finished"));
+    }
+
+    #[test]
+    fn saved_round_trip_preserves_paused_feed() {
+        let mut a = app(3);
+        a.tick(1.2);
+        press(&mut a, "s ");
+        let seen = a.state.seen.clone();
+        for key in [KeyCode::Tab, KeyCode::Enter, KeyCode::Enter, KeyCode::Esc, KeyCode::Esc] {
+            a.key(key.into());
+        }
+        a.tick(10.0);
+        assert_eq!((a.screen, a.t, a.paused), (Screen::Feed, 1.2, true));
+        assert_eq!(a.state.seen, seen);
+    }
+
+    #[test]
+    fn hidden_cards_leave_history_and_cannot_be_penalized_twice() {
+        let mut a = app(1);
+        let id = a.current().unwrap().id();
+        press(&mut a, "xkx");
+        assert!(a.current().is_none());
+        assert_eq!(a.state.interests["rust"], -3.0);
+        a.state.pack.ids.push(id);
+        let b = App::new(a.list, a.state, None, false);
+        assert!(b.current().is_none());
+    }
+
+    #[test]
+    fn undo_restores_even_saturated_weights() {
+        let mut a = app(3);
+        let c = a.current();
+        a.state.interests.insert("rust".into(), -9.0);
+        let weights = a.state.interests.clone();
+        press(&mut a, "xu");
+        assert_eq!(a.current(), c);
+        assert_eq!(a.state.interests, weights);
+        assert!(a.state.hidden.is_empty());
+    }
+
+    #[test]
+    fn cold_start_respects_filters_and_yields_to_live_cards() {
+        let all = vec![card(1), card(2), Card { lang: "Go".into(), ..card(3) }];
+        let mut state = State::default();
+        state.hidden.insert(card(1).id());
+        let mut list = vec![];
+        warm_start(&mut list, &all, &state, Some("ruby"));
+        assert!(list.is_empty());
+        warm_start(&mut list, &all, &state, Some("rust"));
+        assert_eq!(list, [card(2)]);
+        let mut a = App::new(list, state, Some("rust".into()), true);
+        assert_eq!(a.current(), Some(card(2)));
+        a.add(card(4));
+        press(&mut a, "j");
+        assert_eq!(a.current(), Some(card(4)));
+        let mut cached = vec![card(4)];
+        warm_start(&mut cached, &all, &a.state, None);
+        assert_eq!(cached, [card(4)]);
+    }
+
+    #[test]
+    fn slow_search_falls_back_without_inflating_the_live_reserve() {
+        let mut a = App::new(vec![card(1)], State::default(), None, true);
+        a.cards.insert(card(2).id(), card(2));
+        a.refill();
+        assert_eq!(a.unseen(), 0);
+        assert_eq!(a.pack.ids[1], card(2).id());
+        a.add(card(3));
+        press(&mut a, "j");
+        assert_eq!(a.current(), Some(card(3)));
+        press(&mut a, "j");
+        assert_eq!(a.current(), Some(card(2)));
     }
 
     #[test]

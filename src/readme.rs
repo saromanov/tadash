@@ -187,6 +187,19 @@ fn score(lines: &[String], names: &[String]) -> Option<u8> {
     if cmds.is_empty() || output.is_empty() || cmds.iter().all(|c| is_setup(c)) {
         return None;
     }
+    // Help without --help is common in README usage blocks.
+    let flags = output.iter().filter(|l| l.trim_start().starts_with('-')
+        && l.trim_start().trim_start_matches('-').starts_with(char::is_alphanumeric)).count();
+    let heading = output.iter().any(|l| matches!(
+        l.trim().trim_end_matches(':').to_ascii_lowercase().as_str(),
+        "options" | "flags" | "arguments" | "commands" | "available commands"
+    ));
+    if output[0].trim_start().to_ascii_lowercase().starts_with("usage:")
+        || (heading && flags > 0) || (flags >= 2 && flags * 2 >= output.len())
+        || cmds.iter().any(|c| c.to_ascii_lowercase().contains("[options]"))
+    {
+        return None;
+    }
     let own = |s: &str| {
         let s = s.to_lowercase();
         s.split(|c: char| !(c.is_alphanumeric() || "-_".contains(c)))
@@ -218,6 +231,15 @@ fn score(lines: &[String], names: &[String]) -> Option<u8> {
     }
     if cmds.iter().any(|c| is_setup(c)) {
         q -= 15;
+    }
+    if cmds[0].contains(" | ") && output.len() <= 5 {
+        q += 10;
+    }
+    if cmds.iter().any(|c| c.split_whitespace().any(|w| w.starts_with('<') && w.ends_with('>'))) {
+        q -= 25;
+    }
+    if output.len() >= 4 && output.iter().all(|l| *l == output[0]) {
+        q -= 20;
     }
     Some(q.clamp(0, 100) as u8)
 }
@@ -257,12 +279,25 @@ mod tests {
             "$ cargo install lanping\nInstalled lanping",
             "$ kubectl config get-contexts\nCURRENT NAME",
             "$ lanping -all",
+            "$ lanping [options]\nOptions\n  -path string\n  -port int",
+            "$ lanping\nUsage: lanping HOST",
+            "$ lanping\nFlags:\n  --port int\n      port number",
+            "$ lanping\n  -a   all\n  -b   brief",
             "$ lanping -all \\\n    --json",
             "$ lanping -all\nlanping -subnet 10.0.0.0/8",
         ] {
             let md = format!("```sh\n{block}\n```");
             assert!(demos(&md, "me/lanping", "").is_empty(), "{block}");
         }
+    }
+
+    #[test]
+    fn concrete_pipeline_beats_placeholders_and_repetition() {
+        let md = "```sh\n$ foo <file>\nresult\n```\n\n```sh\n$ echo abc | foo\nABC\n```\n\n```sh\n$ foo run\nok\nok\nok\nok\n```";
+        let d = demos(md, "me/foo", "");
+        assert_eq!(d.len(), 3);
+        assert_eq!(d[0].lines[0], "$ echo abc | foo");
+        assert!(d[0].quality >= 75 && d[1].quality < 75);
     }
 
     #[test]

@@ -58,7 +58,14 @@ enum Cmd {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+    if cli.offline && matches!(cli.cmd, Some(Cmd::Add { .. } | Cmd::Collect { .. })) {
+        bail!("add and collect require GitHub access. Remove --offline to continue");
+    }
     let store = Store::open()?;
+    let _writer = match cli.cmd {
+        Some(Cmd::Stats | Cmd::Saved) => None,
+        _ => Some(store.lock_writer()?),
+    };
     match cli.cmd {
         None => {
             need_terminal()?;

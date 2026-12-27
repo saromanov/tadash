@@ -43,9 +43,6 @@ Tadash never shows stars and does not rank by them.
 
 ## Install
 
-> [!NOTE]
-> The live feed is newer than `v0.1.0`. Until the next release, build from source to get it.
-
 **From source**, with Rust 1.99 or newer:
 
 ```sh
@@ -100,8 +97,18 @@ tadash stats         # your interests and the number of cards
 | <kbd>↓</kbd> <kbd>j</kbd> | next card | <kbd>x</kbd> | not for me |
 | <kbd>↑</kbd> <kbd>k</kbd> | previous card | <kbd>o</kbd> | open on GitHub |
 | <kbd>space</kbd> | pause | <kbd>Tab</kbd> | saved projects |
+| <kbd>Enter</kbd> | reveal demo and facts | <kbd>u</kbd> | undo a hide immediately |
+| <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | scroll demo output | <kbd>Esc</kbd> | back from saved |
 | <kbd>r</kbd> | replay | <kbd>?</kbd> | help |
 | <kbd>s</kbd> | save | <kbd>q</kbd> | quit |
+
+On a fresh profile, a built-in demo plays while GitHub results load. If a language has no
+matching built-in demo, the feed waits for a match. Switching to saved projects and back
+preserves your playback position and pause.
+
+Only one session can edit a profile at a time. You can still run `tadash saved` and
+`tadash stats` while browsing. The `add` and `collect` commands require network access
+and reject `--offline`.
 
 <details>
 <summary>Make your own cards</summary>
