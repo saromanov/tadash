@@ -34,6 +34,10 @@ impl Card {
         format!("{}#{:08x}", self.repo, hash(cmd) as u32)
     }
 
+    pub fn owner(&self) -> &str {
+        owner(&self.repo)
+    }
+
     pub fn url(&self) -> String {
         format!("https://github.com/{}", self.repo)
     }
@@ -119,6 +123,11 @@ pub fn shorten(s: &str, max: usize) -> String {
     let cut: String = s.chars().take(max).collect();
     let end = cut.rfind(' ').unwrap_or(cut.len());
     format!("{}…", cut[..end].trim_end_matches([',', ';', ':', '-', '–', '—', ' ']))
+}
+
+/// The account a repository belongs to.
+pub fn owner(repo: &str) -> &str {
+    repo.split('/').next().unwrap_or(repo)
 }
 
 pub fn valid_repo(s: &str) -> bool {

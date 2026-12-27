@@ -17,7 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The feed never ends. When there is nothing new, it repeats the cards seen longest ago.
-- Languages and topics are mixed; cards of one project, tools for AI agents and stories of one kind
+- Languages and topics are mixed; cards of one project or one author, tools for AI agents and stories of one kind
   are kept apart.
 - The built-in cards are now played only by `tadash --offline`.
 - Hooks are statements, not questions.

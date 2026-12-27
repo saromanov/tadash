@@ -1,10 +1,10 @@
-use crate::card::{Card, clean, shorten, statement, valid_repo};
+use crate::card::{Card, clean, owner, shorten, statement, valid_repo};
 use crate::facts::{Commit, facts};
 use crate::readme;
 use crate::story::story;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, atomic::{AtomicBool, AtomicUsize, Ordering}, mpsc::Sender};
 use std::time::Duration;
 use ureq::Agent;
@@ -47,6 +47,8 @@ struct Author {
 const GOOD: u8 = 75;
 /// How many cards one search may give.
 const BATCH: usize = 20;
+/// How many projects of one author go before the projects of others.
+const PER_OWNER: usize = 2;
 const THREADS: usize = 12;
 pub const LIMIT: &str = "GitHub rate limit reached: wait a minute or set GITHUB_TOKEN";
 
@@ -70,6 +72,19 @@ fn mix(found: Vec<Result<Vec<Repo>>>) -> Result<Vec<Repo>> {
         }
         out.extend(row.into_iter().filter(|r| names.insert(r.full_name.clone())));
     }
+}
+
+/// Moves the projects of authors who have many of them to the end. None are dropped:
+/// in a rare language there may be nothing else.
+fn spread(repos: Vec<Repo>) -> Vec<Repo> {
+    let mut count: BTreeMap<String, usize> = BTreeMap::new();
+    let (mut out, extra): (Vec<Repo>, Vec<Repo>) = repos.into_iter().partition(|r| {
+        let n = count.entry(owner(&r.full_name).to_string()).or_default();
+        *n += 1;
+        *n <= PER_OWNER
+    });
+    out.extend(extra);
+    out
 }
 
 pub struct GitHub {
@@ -165,6 +180,7 @@ impl GitHub {
         });
         let mut repos = mix(found)?;
         repos.retain(|r| !skip.contains(&r.full_name));
+        let repos = spread(repos);
         // Stories go last, so that a project does not come twice in a row.
         let stories = Mutex::new(Vec::new());
         let (next, sent, limited) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicBool::new(false));
@@ -280,5 +296,15 @@ mod tests {
         let fail = || Err(anyhow::anyhow!("no network"));
         assert_eq!(names(vec![list(&["a/1", "a/2", "a/3"]), fail(), list(&["b/1", "a/2"])]), ["a/1", "b/1", "a/2", "a/3"]);
         assert!(mix(vec![fail(), fail()]).is_err());
+    }
+
+    #[test]
+    fn busy_authors_go_last() {
+        let repos = ["a/1", "a/2", "a/3", "b/1", "a/4", "c/1"].map(|n| Repo {
+            full_name: n.to_string(), description: None, language: None, topics: vec![],
+            license: None, stargazers_count: 0,
+        });
+        let names: Vec<String> = spread(repos.into()).into_iter().map(|r| r.full_name).collect();
+        assert_eq!(names, ["a/1", "a/2", "b/1", "c/1", "a/3", "a/4"]);
     }
 }

@@ -2,7 +2,7 @@
 use crate::card::{Card, hash};
 use crate::store::State;
 
-/// How many cards there should be between two cards of one project.
+/// How many cards there should be between two cards of one project or one author.
 pub const APART: usize = 10;
 
 /// A card with everything about it that stays the same while a pack is picked.
@@ -70,6 +70,10 @@ pub fn pick(
             }
             if ai && p.ai {
                 s -= 30.0;
+            }
+            // Authors often publish a dozen projects that look the same.
+            if shown.iter().rev().take(APART).any(|l| l.owner() == c.owner()) {
+                s -= 200.0;
             }
             if shown.iter().rev().take(APART).any(|l| l.repo == c.repo) {
                 s -= 200.0;
@@ -159,6 +163,21 @@ mod tests {
                 assert!(i == 0 || !c.is_ai() || !p[i - 1].is_ai(), "seed {seed}");
             }
         }
+    }
+
+    #[test]
+    fn one_author_does_not_fill_the_feed() {
+        let mut cards = deck();
+        for c in cards.iter_mut().take(28) {
+            c.repo = c.repo.replace(c.owner(), "busy");
+        }
+        for seed in 0..50 {
+            let ids = pick(&cards, &State::default(), 10, seed, None, &[]);
+            let busy = ids.iter().filter(|id| id.starts_with("busy/")).count();
+            assert!(busy <= 1, "seed {seed}: {busy}");
+        }
+        // With nobody else left, the feed still goes on.
+        assert_eq!(pick(&cards[..28], &State::default(), 10, 1, None, &[]).len(), 10);
     }
 
     #[test]

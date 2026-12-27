@@ -11,7 +11,7 @@ GitHub search ─→ README ─→ demo and score ─┐
   No LLM and no API keys.
 - `feed.rs` picks the next cards. It learns from what you save, open, replay, finish,
   skip and hide. Every fifth card ignores your interests.
-  It mixes languages and keeps cards of one project, tools for AI agents and stories of one
+  It mixes languages and keeps cards of one project or one author, tools for AI agents and stories of one
   kind apart.
   Up to every fourth card is a story: `git log` instead of the tool, because a project
   is not only what it does.
